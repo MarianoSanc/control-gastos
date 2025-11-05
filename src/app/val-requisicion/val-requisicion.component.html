@@ -1,0 +1,1019 @@
+<div class="container content">
+  <div class="mt-5">
+    <div class="record">
+      <div class="edit" data-scope="edit-requisicion">
+        <div class="row col-sm-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <h2>
+              {{ isViatico ? "Validar Viático" : "Validar Requisición" }}
+            </h2>
+          </div>
+          <br />
+        </div>
+
+        <div class="row">
+          <div class="left col-md-12">
+            <div class="form-group contenedor p-3">
+              <div class="row g-3">
+                <div class="cell col-sm-6 form-group mb-3">
+                  <label class="control-label text-start">
+                    <span class="label-text"
+                      >Número de {{ isViatico ? "Viático" : "Requisición" }}
+                      <span style="color: red">*</span></span
+                    >
+                  </label>
+                  <div class="field">
+                    <select
+                      class="main-element form-control resaltar"
+                      [(ngModel)]="selectedRequisicion"
+                      (change)="onRequisicionSeleccionada()"
+                      required
+                    >
+                      <option value="">Seleccione...</option>
+                      <option
+                        *ngFor="let req of requisicionesDisponibles"
+                        [ngValue]="req"
+                      >
+                        {{ req.requisitionnumber }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="cell col-sm-6 form-group mt-3">
+                  <label class="control-label">
+                    <span class="label-text"
+                      >Fecha <span style="color: red">*</span></span
+                    >
+                  </label>
+                  <div class="field">
+                    <input
+                      type="date"
+                      class="main-element form-control resaltar"
+                      [(ngModel)]="requiredDate"
+                    />
+                  </div>
+                </div>
+
+                <!-- Campos específicos para viático -->
+                <div *ngIf="isViatico" class="row g-3 mt-3">
+                  <div class="cell col-sm-2 form-group">
+                    <label class="control-label">
+                      <span class="label-text">Número de personas</span>
+                    </label>
+                    <div class="field">
+                      <input
+                        type="number"
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="numeroPersonas"
+                        min="1"
+                      />
+                    </div>
+                  </div>
+                  <div class="cell col-sm-2 form-group">
+                    <label class="control-label">
+                      <span class="label-text">Número de días</span>
+                    </label>
+                    <div class="field">
+                      <input
+                        type="number"
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="numeroDias"
+                        min="1"
+                      />
+                    </div>
+                  </div>
+                  <div class="cell col-sm-3 form-group">
+                    <label class="control-label">
+                      <span class="label-text">Saldo inicial</span>
+                    </label>
+                    <div class="field">
+                      <input
+                        type="number"
+                        step="0.01"
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="viaticoPresupuesto"
+                        min="0.01"
+                      />
+                    </div>
+                  </div>
+                  <div class="cell col-sm-5 form-group">
+                    <label class="control-label">
+                      <span class="label-text">Solicitado por</span>
+                    </label>
+                    <div class="field">
+                      <ng-multiselect-dropdown
+                        [settings]="dropdownSettingsUsuario"
+                        [data]="usuarios"
+                        [(ngModel)]="viaticoSolicitanteSelected"
+                        (onSelect)="onChangeViaticoSolicitante()"
+                        (onDeSelect)="onChangeViaticoSolicitante()"
+                      >
+                      </ng-multiselect-dropdown>
+                    </div>
+                  </div>
+                  <div class="cell col-sm-4 form-group">
+                    <label class="control-label">
+                      <span class="label-text">Tipo de proyecto</span>
+                    </label>
+                    <div class="field">
+                      <select
+                        class="form-control"
+                        [(ngModel)]="viaticoTipoProyecto"
+                      >
+                        <option value="">Seleccione...</option>
+                        <option value="PH">PH</option>
+                        <option value="PC">PC</option>
+                        <option value="PO">PO</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div
+                    class="cell col-sm-8 form-group"
+                    *ngIf="viaticoTipoProyecto"
+                  >
+                    <label class="control-label">
+                      <span class="label-text">Proyecto</span>
+                    </label>
+                    <div class="field">
+                      <ng-multiselect-dropdown
+                        *ngIf="viaticoTipoProyecto === 'PH'"
+                        [settings]="dropdownSettings"
+                        [data]="proyectosPH"
+                        [(ngModel)]="viaticoProyectoSelected"
+                      >
+                      </ng-multiselect-dropdown>
+                      <ng-multiselect-dropdown
+                        *ngIf="viaticoTipoProyecto === 'PC'"
+                        [settings]="dropdownSettings"
+                        [data]="proyectosPC"
+                        [(ngModel)]="viaticoProyectoSelected"
+                      >
+                      </ng-multiselect-dropdown>
+                      <ng-multiselect-dropdown
+                        *ngIf="viaticoTipoProyecto === 'PO'"
+                        [settings]="dropdownSettings"
+                        [data]="proyectosPO"
+                        [(ngModel)]="viaticoProyectoSelected"
+                      >
+                      </ng-multiselect-dropdown>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="alert alert-info mt-3">
+                  <i class="bi bi-info-circle-fill me-2"></i>
+                  <strong>Importante:</strong>
+                  <ul class="mb-0 mt-2">
+                    <li>Para validar un ítem, haz clic sobre él en la tabla</li>
+                    <li>
+                      Cada ítem debe tener adjuntados sus documentos
+                      correspondientes
+                    </li>
+                    <li>
+                      <strong
+                        >Todos los ítems deben ser confirmados individualmente
+                        antes de validar
+                        {{
+                          isViatico ? " el viático" : "la requisición"
+                        }}</strong
+                      >
+                    </li>
+                    <li>
+                      Los ítems confirmados se marcarán con un check verde (✓) y
+                      fondo verde claro
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Detalles de la requisición/viático -->
+              <div class="row mt-5">
+                <h5 class="text-start">
+                  Detalles de {{ isViatico ? "Viático" : "la Requisición" }}
+                </h5>
+
+                <table
+                  class="minimalistBlack mt-3"
+                  [class.viatico-mode]="isViatico"
+                >
+                  <thead>
+                    <tr *ngIf="!isViatico">
+                      <th colspan="4">DESCRIPCIÓN DE INSUMOS REQUERIDOS</th>
+                      <th>SOLICITADO POR:</th>
+                      <th>PROYECTO</th>
+                      <th>COSTO APROX.</th>
+                    </tr>
+                    <tr *ngIf="!isViatico">
+                      <th style="width: 80px">PART.</th>
+                      <th style="width: 80px">CANT.</th>
+                      <th style="width: 100px">UNIDAD</th>
+                      <th style="width: 300px">DESCRIPCIÓN</th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                    </tr>
+                    <tr *ngIf="isViatico" class="viatico-header">
+                      <th style="width: 10%">PART.</th>
+                      <th colspan="2" style="width: 75%">DESCRIPCIÓN</th>
+                      <th style="width: 15%; text-align: right">
+                        TOTAL APROX.
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      *ngFor="let item of items"
+                      (click)="seleccionarItem(item)"
+                      [class.selected]="selectedItem === item"
+                      [class.confirmed]="item.confirmed"
+                      data-bs-toggle="modal"
+                      data-bs-target="#modalEditar"
+                      class="hoverable-row justificar"
+                    >
+                      <td>
+                        {{ item.item }}
+                        <span *ngIf="item.confirmed" class="text-success ms-1"
+                          >✓</span
+                        >
+                      </td>
+                      <td *ngIf="!isViatico">{{ item.qtyFinal }}</td>
+                      <td *ngIf="!isViatico">{{ item.unit }}</td>
+                      <td [attr.colspan]="isViatico ? 2 : 1">
+                        {{ item.description }}
+                      </td>
+                      <td *ngIf="!isViatico">{{ item.requester }}</td>
+                      <td *ngIf="!isViatico">{{ item.projectName }}</td>
+                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                        {{ item.priceFinal | currency }}
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td
+                        [attr.colspan]="isViatico ? '2' : '5'"
+                        class="bg-primary border-none"
+                      ></td>
+                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                        <b>Total:</b>
+                      </td>
+                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                        {{ calcularTotalFinal() | currency }}
+                      </td>
+                    </tr>
+                    <tr *ngIf="isViatico">
+                      <td
+                        [attr.colspan]="isViatico ? '2' : '5'"
+                        class="bg-primary border-none"
+                      ></td>
+                      <td [style.text-align]="'right'">
+                        <b>Saldo actual:</b>
+                      </td>
+                      <td [style.text-align]="'right'">
+                        {{ calcularSaldoActual() | currency }}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <div class="d-flex justify-content-end mt-4 mb-3">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-agregar"
+                    data-bs-toggle="modal"
+                    [attr.data-bs-target]="
+                      isViatico ? '#modalAgregarViatico' : '#modalAgregar'
+                    "
+                    (click)="limpiarFormItem()"
+                    [disabled]="
+                      items.length >= 20 || selectedRequisicion?.validated === 1
+                    "
+                  >
+                    <i class="bi bi-plus-circle me-2"></i>Agregar Item
+                    <span *ngIf="items.length >= 20"> (Límite alcanzado)</span>
+                    <span *ngIf="selectedRequisicion?.validated === 1">
+                      (Requisición ya validada)</span
+                    >
+                  </button>
+                </div>
+
+                <!-- Campos específicos para requisición -->
+                <div *ngIf="!isViatico" class="row g-3">
+                  <div class="cell col-sm-6 form-group">
+                    <label class="control-label">
+                      <span class="label-text"
+                        >Autorizado por <span style="color: red">*</span></span
+                      >
+                    </label>
+                    <div class="field">
+                      <select
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="approvedBy"
+                        required
+                      >
+                        <option value="">Seleccione...</option>
+                        <option value="Jose Ortiz Hernandez">
+                          JOSE ORTIZ HERNANDEZ
+                        </option>
+                        <option value="Luis Manuel Lopez Zacarias">
+                          LUIS MANUEL LOPEZ ZACARIAS
+                        </option>
+                        <option value="Jose Daniel Ortiz Guardian">
+                          JOSE DANIEL ORTIZ GUARDIAN
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="cell col-sm-6 form-group mt-3">
+                    <label class="control-label">
+                      <span class="label-text"
+                        >Fecha de Aprobacion
+                        <span style="color: red">*</span></span
+                      >
+                    </label>
+                    <div class="field">
+                      <input
+                        type="date"
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="approvedData"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="cell col-sm-6 form-group">
+                    <label class="control-label">
+                      <span class="label-text"
+                        >Recibido y Verificado por
+                        <span style="color: red">*</span></span
+                      >
+                    </label>
+                    <div class="field">
+                      <select
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="receivedBy"
+                        required
+                      >
+                        <option value="">Seleccione...</option>
+                        <option value="Fabiola Martinez Reyes">
+                          FABIOLA MARTINEZ REYES
+                        </option>
+                        <option value="Itzel Paola Esquivel Morales">
+                          ITZEL PAOLA ESQUIVEL MORALES
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="cell col-sm-6 form-group mt-3">
+                    <label class="control-label">
+                      <span class="label-text"
+                        >Fecha de Recepcion y Verificacion
+                        <span style="color: red">*</span></span
+                      >
+                    </label>
+                    <div class="field">
+                      <input
+                        type="date"
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="receivedData"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="mt-3" *ngIf="!isViatico">
+                    <h5 class="text-start mb-2">Documento de Formato</h5>
+
+                    <!-- Mostrar documento existente -->
+                    <div
+                      *ngIf="pdfs.length > 0 && pdfs[0].uploaded"
+                      class="mb-3"
+                    >
+                      <div class="alert alert-info p-2">
+                        <small>Documento actual:</small>
+                      </div>
+                      <div
+                        class="d-flex align-items-center bg-light p-2 rounded"
+                      >
+                        <i class="bi bi-paperclip me-2"></i>
+                        <span
+                          class="doc-name text-truncate"
+                          style="max-width: 200px"
+                        >
+                          {{ pdfs[0].name }}
+                        </span>
+                        <a
+                          href="{{ getDocumentUrl(pdfs[0].url!) }}"
+                          target="_blank"
+                          class="btn btn-sm btn-outline-primary ms-2"
+                          title="Ver documento"
+                        >
+                          <i class="bi bi-eye"></i>
+                        </a>
+                        <!-- Botón de eliminar documento -->
+                        <button
+                          class="btn btn-sm btn-outline-danger ms-2"
+                          (click)="eliminarDocumentoPrincipal()"
+                          title="Eliminar documento"
+                        >
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Selector de nuevo documento -->
+                    <div
+                      class="d-flex justify-content-start align-items-center gap-3"
+                    >
+                      <div class="input-group" style="width: 450px">
+                        <input
+                          type="file"
+                          class="form-control form-control-sm {{
+                            !pdfs.length && formSubmitted ? 'is-invalid' : ''
+                          }}"
+                          id="documentInput"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          (change)="onFileSelected($event)"
+                          #fileInput
+                        />
+                        <div
+                          *ngIf="!pdfs.length && formSubmitted"
+                          class="invalid-feedback"
+                        >
+                          Por favor adjunte un documento
+                        </div>
+                        <button
+                          class="btn btn-sm btn-outline-secondary"
+                          type="button"
+                          (click)="agregarDocumento()"
+                          [disabled]="!selectedFile || pdfs.length > 0"
+                        >
+                          <i class="bi bi-upload me-1"></i>Adjuntar
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Recordatorio para adjuntar -->
+                    <div class="text-warning mt-2" style="font-size: 0.95em">
+                      <span *ngIf="pdfs.length > 0 && pdfs[0].uploaded">
+                        Ya existe un documento adjunto. Para cambiarlo, primero
+                        elimina el actual.
+                      </span>
+                      <span *ngIf="pdfs.length === 0 || !pdfs[0].uploaded">
+                        Presiona el botón <b>Adjuntar</b> para subir el archivo
+                        seleccionado.
+                      </span>
+                    </div>
+
+                    <div
+                      *ngIf="pdfs.length > 0 && !pdfs[0].uploaded"
+                      class="mt-2"
+                    >
+                      <span class="badge bg-secondary">
+                        <i class="bi bi-paperclip me-1"></i>
+                        {{ pdfs[0].name }}
+                      </span>
+                      <button
+                        class="btn btn-sm btn-outline-danger"
+                        (click)="eliminarPDF(0)"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Observaciones solo para requisición -->
+                  <div class="row mt-4">
+                    <div class="cell form-group">
+                      <label class="control-label">
+                        <span class="label-text">Observaciones</span>
+                      </label>
+                      <div class="field">
+                        <textarea
+                          class="main-element form-control resaltar"
+                          [(ngModel)]="observaciones"
+                          name="observaciones"
+                          rows="5"
+                          style="white-space: pre-wrap"
+                        ></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Botón de envío -->
+                <div class="d-flex justify-content-end mt-4">
+                  <div class="btn-group gap-3">
+                    <button
+                      (click)="onSubmit()"
+                      class="btn btn-primary btn-enviar"
+                      [disabled]="
+                        !formValido() ||
+                        selectedRequisicion?.validated === 1 ||
+                        !todosLosItemsConfirmados()
+                      "
+                    >
+                      <i class="bi bi-save me-2"></i>Validar
+                      {{ isViatico ? "Viático" : "Requisición" }}
+                      <span
+                        *ngIf="!todosLosItemsConfirmados() && items.length > 0"
+                      >
+                        (Confirmar todos los ítems primero)
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar -->
+  <div class="modal fade" id="modalAgregar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Agregar Item</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="agregarItem($event)">
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea
+                name="description"
+                class="form-control"
+                [(ngModel)]="description"
+                rows="3"
+                required
+              ></textarea>
+            </div>
+            <div class="row">
+              <div class="mb-3">
+                <label class="form-label">Cantidad</label>
+                <input
+                  name="qty"
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="qty"
+                  required
+                  min="1"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Unidad</label>
+              <input
+                name="unit"
+                type="text"
+                class="form-control"
+                [(ngModel)]="unit"
+                required
+              />
+            </div>
+            <!-- Solicitado por -->
+            <div class="mb-3">
+              <label class="form-label">Solicitado por</label>
+              <ng-multiselect-dropdown
+                [placeholder]="'Seleccione...'"
+                [data]="usuarios"
+                [(ngModel)]="itemRequesterSelected"
+                [settings]="dropdownSettingsUsuario"
+                (onSelect)="onChangeRequester()"
+                (onDeSelect)="onChangeRequester()"
+                name="itemRequesterSelected"
+                required
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Tipo de Proyecto Asociado -->
+            <div class="mb-3">
+              <label class="form-label">Tipo de Proyecto Asociado</label>
+              <select
+                class="form-control"
+                [(ngModel)]="itemTipoProyecto"
+                name="itemTipoProyecto"
+                required
+              >
+                <option value="">Seleccione...</option>
+                <option value="PH">PH</option>
+                <option value="PC">PC</option>
+                <option value="PO">PO</option>
+              </select>
+            </div>
+
+            <!-- Para PH -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PH'">
+              <label class="form-label">Proyecto PH</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPH"
+                [(ngModel)]="itemProyectoPHSeleccionado"
+                name="itemProyectoPHSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PC -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PC'">
+              <label class="form-label">Proyecto PC</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPC"
+                [(ngModel)]="itemProyectoPCSeleccionado"
+                name="itemProyectoPCSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PO -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PO'">
+              <label class="form-label">Proyecto PO</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPO"
+                [(ngModel)]="itemProyectoPOSeleccionado"
+                name="itemProyectoPOSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Precio Estimado</label>
+              <input
+                name="estimatedPrice"
+                type="number"
+                step="0.01"
+                class="form-control"
+                [(ngModel)]="estimatedPrice"
+                required
+                min="0.01"
+              />
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                [disabled]="
+                  qty <= 0 ||
+                  !description ||
+                  estimatedPrice <= 0 ||
+                  !itemRequester ||
+                  !itemTipoProyecto ||
+                  (itemTipoProyecto === 'PH' && !itemProyectoPHSeleccionado) ||
+                  (itemTipoProyecto === 'PC' && !itemProyectoPCSeleccionado) ||
+                  (itemTipoProyecto === 'PO' && !itemProyectoPOSeleccionado)
+                "
+              >
+                Agregar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar para viático -->
+  <div
+    class="modal fade"
+    id="modalAgregarViatico"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Agregar Item a Viático</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="agregarItem($event)">
+            <!-- Campos simplificados para viático -->
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <select
+                name="description"
+                class="form-control"
+                [(ngModel)]="description"
+                (change)="onGastoChange()"
+                required
+              >
+                <option value="">Seleccione...</option>
+                <option *ngFor="let g of gastosViaticos" [value]="g.gasto">
+                  {{ g.gasto }}
+                </option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+
+            <!-- Campo adicional para "Otro" -->
+            <div class="mb-3" *ngIf="otroGastoSeleccionado">
+              <label class="form-label">Especifique el gasto</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="otroGastoDescripcion"
+                placeholder="Describa el gasto"
+                name="otroGastoDescripcion"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Precio Estimado <span style="color: red">*</span></label
+              >
+              <input
+                name="estimatedPrice"
+                type="number"
+                step="0.01"
+                class="form-control"
+                [(ngModel)]="estimatedPrice"
+                required
+                min="0.01"
+              />
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                [disabled]="!description || estimatedPrice <= 0"
+              >
+                Agregar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Validación -->
+  <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Validar Ítem</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <!-- Información de solo lectura -->
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <p class="form-control-plaintext">{{ editedItem.description }}</p>
+            </div>
+
+            <div *ngIf="!isViatico" class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Cantidad Solicitada</label>
+                <p class="form-control-plaintext">
+                  {{ editedItem.qty }}
+                </p>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Precio Estimado</label>
+                <p class="form-control-plaintext">
+                  {{ editedItem.estimatedPrice | currency }}
+                </p>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="!isViatico">
+                <label class="form-label"
+                  >Cantidad Final <span style="color: red">*</span></label
+                >
+                <input
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="editedItem.qtyFinal"
+                  name="qtyFinal"
+                  required
+                  min="0"
+                  [max]="editedItem.qty"
+                />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label"
+                  >Precio Final <span style="color: red">*</span></label
+                >
+                <input
+                  type="number"
+                  step="0.01"
+                  class="form-control"
+                  [(ngModel)]="editedItem.priceFinal"
+                  name="priceFinal"
+                  required
+                  min="0.01"
+                />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Tipo de Documento <span style="color: red">*</span></label
+              >
+              <select
+                class="form-control"
+                [(ngModel)]="editedItem.tipoDocumento"
+                name="tipoDocumento"
+              >
+                <option value="">Seleccione...</option>
+                <option value="Factura">Factura</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+
+            <!-- Mostrar documentos existentes -->
+            <div
+              class="mb-3"
+              *ngIf="
+                selectedItem &&
+                documentosCargados[selectedItem.item] &&
+                documentosCargados[selectedItem.item].length > 0
+              "
+            >
+              <label class="form-label">Documentos Adjuntos Existentes</label>
+              <div class="alert alert-info p-2">
+                <small>Documentos ya cargados:</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <div
+                  *ngFor="
+                    let doc of documentosCargados[selectedItem.item];
+                    let i = index
+                  "
+                  class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                >
+                  <i class="bi bi-paperclip me-2"></i>
+                  <span class="doc-name text-truncate" style="max-width: 200px">
+                    {{ doc.file_name }}
+                  </span>
+                  <a
+                    *ngIf="doc.file_path"
+                    href="{{ getDocumentUrl(doc.file_path) }}"
+                    target="_blank"
+                    class="btn btn-sm btn-outline-primary ms-2"
+                    title="Ver documento"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <button
+                    class="btn btn-sm btn-outline-danger ms-2"
+                    (click)="eliminarDocumentoItem(selectedItem.item, i, true)"
+                    title="Eliminar documento"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mostrar documentos nuevos (aún no guardados) -->
+            <div
+              class="mb-3"
+              *ngIf="
+                selectedItem &&
+                itemDocumentos[selectedItem.item] &&
+                itemDocumentos[selectedItem.item].length > 0
+              "
+            >
+              <label class="form-label">Documentos Nuevos</label>
+              <div class="alert alert-warning p-2">
+                <small>Documentos nuevos (se guardarán al confirmar):</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <div
+                  *ngFor="
+                    let doc of itemDocumentos[selectedItem.item];
+                    let i = index
+                  "
+                  class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                >
+                  <i class="bi bi-paperclip me-2"></i>
+                  <span class="doc-name text-truncate" style="max-width: 200px">
+                    {{ doc.name }}
+                  </span>
+                  <button
+                    class="btn btn-sm btn-outline-danger ms-2"
+                    (click)="eliminarDocumentoItem(selectedItem.item, i, false)"
+                    title="Eliminar documento"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selector de nuevos documentos -->
+            <div class="mb-3">
+              <label class="form-label">Nuevos Documentos</label>
+              <div class="input-group">
+                <input
+                  type="file"
+                  class="form-control"
+                  (change)="onItemFilesSelected($event)"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  #fileInput
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  (click)="agregarDocumentosItem()"
+                  [disabled]="
+                    selectedItemFiles.length === 0 || !editedItem.tipoDocumento
+                  "
+                >
+                  Adjuntar
+                </button>
+              </div>
+
+              <div class="text-warning mt-2" style="font-size: 0.95em">
+                Presiona el botón <b>Adjuntar</b> para subir los archivos
+                seleccionados. Puedes seleccionar múltiples archivos a la vez.
+              </div>
+
+              <!-- Vista previa de archivos seleccionados -->
+              <div *ngIf="selectedItemFiles.length > 0" class="mt-3">
+                <div class="alert alert-info p-2">
+                  <small>Archivos listos para adjuntar:</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <span
+                    *ngFor="let file of selectedItemFiles"
+                    class="badge bg-secondary"
+                  >
+                    <i class="bi bi-file-earmark me-1"></i>
+                    {{ file.name }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-danger"
+                data-bs-dismiss="modal"
+                (click)="eliminarItem(selectedItem)"
+              >
+                <i class="bi bi-trash me-1"></i>Eliminar Ítem
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                (click)="confirmarItem()"
+                [disabled]="
+                  !editedItem.priceFinal ||
+                  (!isViatico && !editedItem.qtyFinal) ||
+                  ((documentosCargados[selectedItem?.item] || []).length ===
+                    0 &&
+                    (itemDocumentos[selectedItem?.item] || []).length === 0)
+                "
+              >
+                <i class="bi bi-check-circle me-1"></i>Confirmar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

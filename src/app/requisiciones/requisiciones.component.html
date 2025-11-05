@@ -1,0 +1,454 @@
+<div id="content" class="container content">
+  <div id="main" class="mt-5">
+    <div class="record">
+      <div class="edit" data-scope="Requisition">
+        <div class="row col-sm-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <h2>Crear Requisición</h2>
+          </div>
+          <br />
+        </div>
+
+        <div class="row">
+          <div class="left col-md-12">
+            <div class="form-group contenedor p-3">
+              <div class="row g-3">
+                <div class="cell col-sm-6 form-group mt-3">
+                  <label class="control-label">
+                    <span class="label-text">Numero de Requisición</span>
+                  </label>
+                  <div class="field">
+                    <h4>
+                      {{ requisitionNumber.split("-")[0] | uppercase }}-{{
+                        requisitionNumber.split("-")[1]
+                      }}
+                    </h4>
+                  </div>
+                </div>
+                <div class="cell col-sm-6 form-group mt-3">
+                  <label class="control-label">
+                    <span class="label-text"
+                      >Fecha <span style="color: red">*</span></span
+                    >
+                  </label>
+                  <div class="field">
+                    <input
+                      type="date"
+                      class="main-element form-control resaltar"
+                      [(ngModel)]="requiredDate"
+                    />
+                  </div>
+                </div>
+
+                <div class="alert alert-info mt-3">
+                  <i class="bi bi-info-circle-fill me-2"></i>
+                  <strong>Importante:</strong>
+                  <ul class="mb-0 mt-2">
+                    <li>Para editar un ítem, haz clic sobre él en la tabla</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Detalles de la requisición -->
+              <div class="row mt-5">
+                <h5 class="text-start">Detalles de la Requisición</h5>
+
+                <table class="minimalistBlack mt-3">
+                  <thead>
+                    <tr>
+                      <th colspan="4">DESCRIPCIÓN DE INSUMOS REQUERIDOS</th>
+                      <th>SOLICITADO POR:</th>
+                      <th>PROYECTO</th>
+                      <th>COSTO APROX.</th>
+                    </tr>
+                    <tr>
+                      <th style="width: 80px">PART.</th>
+                      <th style="width: 80px">CANT.</th>
+                      <th style="width: 100px">UNIDAD</th>
+                      <th style="width: 300px">DESCRIPCIÓN</th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      *ngFor="let item of items"
+                      (click)="seleccionarItem(item)"
+                      [class.selected]="selectedItem === item"
+                      data-bs-toggle="modal"
+                      data-bs-target="#modalEditar"
+                      class="hoverable-row justificar"
+                    >
+                      <td>{{ item.item }}</td>
+                      <td>{{ item.qty }}</td>
+                      <td>{{ item.unit }}</td>
+                      <td>{{ item.description }}</td>
+                      <td>{{ item.requester }}</td>
+                      <td>{{ item.projectName }}</td>
+                      <td style="text-align: center">
+                        {{ item.estimatedPrice | currency }}
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="5" class="bg-primary border-none"></td>
+                      <td style="text-align: center">
+                        <b>Total:</b>
+                      </td>
+                      <td style="text-align: center">
+                        {{ calcularTotal() | currency }}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <div class="d-flex justify-content-end mt-4 mb-3">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-agregar"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalAgregar"
+                    (click)="limpiarForm()"
+                    [disabled]="items.length >= 20"
+                  >
+                    <i class="bi bi-plus-circle me-2"></i>Agregar Item
+                    <span *ngIf="items.length >= 20"> (Límite alcanzado)</span>
+                  </button>
+                </div>
+
+                <!-- Botón de envío -->
+                <div class="d-flex justify-content-end mt-4">
+                  <div class="btn-group gap-3">
+                    <button
+                      (click)="onSubmit()"
+                      class="btn btn-primary btn-enviar"
+                      [disabled]="!formValido()"
+                    >
+                      <i class="bi bi-send-fill me-2"></i>Enviar Requisición
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar -->
+  <div class="modal fade" id="modalAgregar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Agregar Item</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="agregarItem($event)">
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea
+                name="description"
+                class="form-control"
+                [(ngModel)]="description"
+                rows="3"
+                required
+              ></textarea>
+            </div>
+            <div class="row">
+              <div class="mb-3">
+                <label class="form-label">Cantidad</label>
+                <input
+                  name="qty"
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="qty"
+                  required
+                  min="1"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Unidad</label>
+              <input
+                name="unit"
+                type="text"
+                class="form-control"
+                [(ngModel)]="unit"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Solicitado por</label>
+              <ng-multiselect-dropdown
+                [placeholder]="'Seleccione...'"
+                [data]="usuarios"
+                [(ngModel)]="itemRequesterSelected"
+                [settings]="dropdownSettingsUsuario"
+                (onSelect)="onChangeRequester()"
+                (onDeSelect)="onChangeRequester()"
+                name="itemRequesterSelected"
+                required
+              >
+              </ng-multiselect-dropdown>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Tipo de Proyecto Asociado</label>
+              <select
+                class="form-control"
+                [(ngModel)]="itemTipoProyecto"
+                name="itemTipoProyecto"
+                required
+              >
+                <option value="">Seleccione...</option>
+                <option value="PH">PH</option>
+                <option value="PC">PC</option>
+                <option value="PO">PO</option>
+              </select>
+            </div>
+
+            <!-- Para PH -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PH'">
+              <label class="form-label">Proyecto PH</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPH"
+                [(ngModel)]="itemProyectoPHSeleccionado"
+                name="itemProyectoPHSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PC -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PC'">
+              <label class="form-label">Proyecto PC</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPC"
+                [(ngModel)]="itemProyectoPCSeleccionado"
+                name="itemProyectoPCSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PO -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PO'">
+              <label class="form-label">Proyecto PO</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPO"
+                [(ngModel)]="itemProyectoPOSeleccionado"
+                name="itemProyectoPOSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Precio Estimado por Unidad</label>
+              <input
+                name="estimatedPrice"
+                type="number"
+                step="0.01"
+                class="form-control"
+                [(ngModel)]="estimatedPrice"
+                required
+                min="0.01"
+              />
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                [disabled]="
+                  qty <= 0 ||
+                  !description ||
+                  estimatedPrice <= 0 ||
+                  !itemRequester ||
+                  !itemTipoProyecto ||
+                  (itemTipoProyecto === 'PH' && !itemProyectoPHSeleccionado) ||
+                  (itemTipoProyecto === 'PC' && !itemProyectoPCSeleccionado) ||
+                  (itemTipoProyecto === 'PO' && !itemProyectoPOSeleccionado)
+                "
+              >
+                Agregar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar -->
+  <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Editar Item</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="editarItem()">
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea
+                name="description"
+                class="form-control"
+                [(ngModel)]="editedItem.description"
+                rows="3"
+                style="white-space: pre-wrap"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Campos específicos para requisiciones -->
+            <div class="row">
+              <div class="mb-3">
+                <label class="form-label">Cantidad</label>
+                <input
+                  name="qty"
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="editedItem.qty"
+                  required
+                  min="1"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Unidad</label>
+              <input
+                name="unit"
+                type="text"
+                class="form-control"
+                [(ngModel)]="editedItem.unit"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Solicitado por</label>
+              <ng-multiselect-dropdown
+                [placeholder]="'Seleccione...'"
+                [data]="usuarios"
+                [(ngModel)]="itemRequesterSelected"
+                [settings]="dropdownSettingsUsuario"
+                (onSelect)="onChangeRequester()"
+                (onDeSelect)="onChangeRequester()"
+                name="itemRequesterSelected"
+                required
+              >
+              </ng-multiselect-dropdown>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Tipo de Proyecto Asociado</label>
+              <select
+                class="form-control"
+                [(ngModel)]="itemTipoProyecto"
+                name="itemTipoProyecto"
+                required
+              >
+                <option value="">Seleccione...</option>
+                <option value="PH">PH</option>
+                <option value="PC">PC</option>
+                <option value="PO">PO</option>
+              </select>
+            </div>
+
+            <!-- Para PH -->
+            <div *ngIf="itemTipoProyecto === 'PH'" class="mb-3">
+              <label class="form-label">Proyecto PH</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPH"
+                [(ngModel)]="itemProyectoPHSeleccionado"
+                name="itemProyectoPHSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PC -->
+            <div *ngIf="itemTipoProyecto === 'PC'" class="mb-3">
+              <label class="form-label">Proyecto PC</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPC"
+                [(ngModel)]="itemProyectoPCSeleccionado"
+                name="itemProyectoPCSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PO -->
+            <div *ngIf="itemTipoProyecto === 'PO'" class="mb-3">
+              <label class="form-label">Proyecto PO</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPO"
+                [(ngModel)]="itemProyectoPOSeleccionado"
+                name="itemProyectoPOSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Precio Estimado por Unidad</label>
+              <input
+                name="estimatedPrice"
+                type="number"
+                step="0.01"
+                class="form-control"
+                [(ngModel)]="editedItem.estimatedPrice"
+                required
+                min="0.01"
+              />
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary btn-1"
+                data-bs-dismiss="modal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                (click)="eliminarItem(selectedItem)"
+                class="btn btn-danger btn-1"
+                data-bs-dismiss="modal"
+              >
+                Eliminar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary btn-1"
+                data-bs-dismiss="modal"
+              >
+                Guardar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
