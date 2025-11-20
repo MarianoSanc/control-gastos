@@ -531,7 +531,8 @@ export class RequisicionesComponent implements OnInit {
 
     this.apiService.postPO(reqItems).subscribe({
       next: (res: any) => {
-        this.generarDocumentoWord();
+        // this.generarDocumentoWord();
+        this.mostrarExito();
       },
       error: (err) => {
         console.error('Error al guardar los items:', err);
