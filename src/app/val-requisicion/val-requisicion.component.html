@@ -1,18 +1,10 @@
-<div class="container content" [class.modo-autorizacion]="isModoAutorizacion">
+<div class="container content">
   <div class="mt-5">
     <div class="record">
       <div class="edit" data-scope="edit-requisicion">
         <div class="row col-sm-12">
           <div class="d-flex justify-content-between align-items-center">
-            <h2>
-              {{
-                isModoAutorizacion
-                  ? "Autorizar Requisición"
-                  : isViatico
-                  ? "Validar Viático"
-                  : "Validar Requisición"
-              }}
-            </h2>
+            <h2>Validar Requisición</h2>
           </div>
           <br />
         </div>
@@ -24,7 +16,7 @@
                 <div class="cell col-sm-6 form-group mb-3">
                   <label class="control-label text-start">
                     <span class="label-text"
-                      >Número de {{ isViatico ? "Viático" : "Requisición" }}
+                      >Número de Requisición
                       <span style="color: red">*</span></span
                     >
                   </label>
@@ -61,184 +53,42 @@
                   </div>
                 </div>
 
-                <!-- Campos específicos para viático (solo en modo validación) -->
-                <div
-                  *ngIf="!isModoAutorizacion && isViatico"
-                  class="row g-3 mt-3"
-                >
-                  <div class="cell col-sm-2 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Número de personas</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="numeroPersonas"
-                        min="1"
-                      />
-                    </div>
-                  </div>
-                  <div class="cell col-sm-2 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Número de días</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="numeroDias"
-                        min="1"
-                      />
-                    </div>
-                  </div>
-                  <div class="cell col-sm-3 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Saldo inicial</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        step="0.01"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="viaticoPresupuesto"
-                        min="0.01"
-                      />
-                    </div>
-                  </div>
-                  <div class="cell col-sm-5 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Solicitado por</span>
-                    </label>
-                    <div class="field">
-                      <ng-multiselect-dropdown
-                        [settings]="dropdownSettingsUsuario"
-                        [data]="usuarios"
-                        [(ngModel)]="viaticoSolicitanteSelected"
-                        (onSelect)="onChangeViaticoSolicitante()"
-                        (onDeSelect)="onChangeViaticoSolicitante()"
-                      >
-                      </ng-multiselect-dropdown>
-                    </div>
-                  </div>
-                  <div class="cell col-sm-4 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Tipo de proyecto</span>
-                    </label>
-                    <div class="field">
-                      <select
-                        class="form-control"
-                        [(ngModel)]="viaticoTipoProyecto"
-                      >
-                        <option value="">Seleccione...</option>
-                        <option value="PH">PH</option>
-                        <option value="PC">PC</option>
-                        <option value="PO">PO</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div
-                    class="cell col-sm-8 form-group"
-                    *ngIf="viaticoTipoProyecto"
-                  >
-                    <label class="control-label">
-                      <span class="label-text">Proyecto</span>
-                    </label>
-                    <div class="field">
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PH'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPH"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PC'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPC"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PO'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPO"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Alerta informativa para modo autorización -->
-                <div *ngIf="isModoAutorizacion" class="alert alert-info mt-3">
-                  <i class="bi bi-info-circle-fill me-2"></i>
-                  <strong>Modo Autorización:</strong>
-                  <ul class="mb-0 mt-2">
-                    <li>Seleccione una requisición para autorizar</li>
-                    <li>Complete los campos de autorización obligatorios</li>
-                    <li>Los ítems son de solo lectura en este modo</li>
-                    <li>No se requiere confirmación de ítems para autorizar</li>
-                    <li>
-                      Las requisiciones se muestran de más reciente a más
-                      antigua
-                    </li>
-                  </ul>
-                </div>
-
                 <!-- Alerta informativa para modo validación -->
-                <div *ngIf="!isModoAutorizacion" class="alert alert-info mt-3">
-                  <i class="bi bi-info-circle-fill me-2"></i>
+                <div class="alert alert-info mt-3 small">
+                  <i class="bi bi-info-circle me-2"></i>
                   <strong>Modo Validación:</strong>
                   <ul class="mb-0 mt-2">
-                    <li>Seleccione una requisición autorizada para validar</li>
-                    <li>Para validar un ítem, haz clic sobre él en la tabla</li>
                     <li>
-                      Cada ítem debe tener adjuntados sus documentos
-                      correspondientes
+                      Para validar un ítem, haga clic sobre él en la tabla
+                    </li>
+                    <li>Cada ítem debe tener documentos adjuntos</li>
+                    <li>
+                      Todos los ítems deben ser confirmados antes de validar la
+                      requisición
                     </li>
                     <li>
-                      <strong
-                        >Todos los ítems deben ser confirmados individualmente
-                        antes de validar
-                        {{
-                          isViatico ? " el viático" : "la requisición"
-                        }}</strong
-                      >
-                    </li>
-                    <li>
-                      Los ítems confirmados se marcarán con un check verde (✓) y
-                      fondo verde claro
+                      Si un ítem no fue comprado, use el botón
+                      <i class="bi bi-x-circle"></i> para marcarlo como "No
+                      Comprado"
                     </li>
                   </ul>
                 </div>
               </div>
 
-              <!-- Detalles de la requisición/viático -->
+              <!-- Detalles de la requisición -->
               <div class="row mt-5">
-                <h5 class="text-start">
-                  Detalles de
-                  {{
-                    isModoAutorizacion
-                      ? "la Requisición"
-                      : isViatico
-                      ? "Viático"
-                      : "la Requisición"
-                  }}
-                </h5>
+                <h5 class="text-start">Detalles de la Requisición</h5>
 
-                <table
-                  class="minimalistBlack mt-3"
-                  [class.viatico-mode]="isViatico"
-                >
+                <table class="minimalistBlack mt-3">
                   <thead>
-                    <tr *ngIf="!isViatico">
+                    <tr>
                       <th colspan="4">DESCRIPCIÓN DE INSUMOS REQUERIDOS</th>
                       <th>SOLICITADO POR:</th>
                       <th>PROYECTO</th>
                       <th>COSTO APROX.</th>
+                      <th style="width: 60px">ACCIONES</th>
                     </tr>
-                    <tr *ngIf="!isViatico">
+                    <tr>
                       <th style="width: 80px">PART.</th>
                       <th style="width: 80px">CANT.</th>
                       <th style="width: 100px">UNIDAD</th>
@@ -246,118 +96,114 @@
                       <th class="sub-header"></th>
                       <th class="sub-header"></th>
                       <th class="sub-header"></th>
-                    </tr>
-                    <tr *ngIf="isViatico" class="viatico-header">
-                      <th style="width: 10%">PART.</th>
-                      <th colspan="2" style="width: 75%">DESCRIPCIÓN</th>
-                      <th style="width: 15%; text-align: right">
-                        TOTAL APROX.
-                      </th>
+                      <th class="sub-header"></th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr
                       *ngFor="let item of items"
-                      (click)="seleccionarItem(item)"
                       [class.selected]="selectedItem === item"
                       [class.confirmed]="item.confirmed"
-                      [attr.data-bs-toggle]="
-                        !isModoAutorizacion ? 'modal' : null
-                      "
-                      [attr.data-bs-target]="
-                        !isModoAutorizacion ? '#modalEditar' : null
-                      "
                       class="hoverable-row justificar"
-                      [class.no-hover]="isModoAutorizacion"
                     >
-                      <td>
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
                         {{ item.item }}
                         <span *ngIf="item.confirmed" class="text-success ms-1"
                           >✓</span
                         >
                       </td>
-                      <td *ngIf="!isViatico">{{ item.qtyFinal }}</td>
-                      <td *ngIf="!isViatico">{{ item.unit }}</td>
-                      <td [attr.colspan]="isViatico ? 2 : 1">
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
+                        {{ item.qtyFinal }}
+                      </td>
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
+                        {{ item.unit }}
+                      </td>
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
                         {{ item.description }}
                       </td>
-                      <td *ngIf="!isViatico">{{ item.requester }}</td>
-                      <td *ngIf="!isViatico">{{ item.projectName }}</td>
-                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
+                        {{ item.requester }}
+                      </td>
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
+                        {{ item.projectName }}
+                      </td>
+                      <td
+                        (click)="seleccionarItem(item)"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditar"
+                      >
                         {{ item.priceFinal | currency }}
+                      </td>
+                      <td class="text-center">
+                        <button
+                          class="btn btn-sm btn-outline-secondary border-0"
+                          (click)="abrirModalNoComprado(item)"
+                          title="Marcar como no comprado"
+                        >
+                          <i class="bi bi-x-circle text-muted"></i>
+                        </button>
                       </td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td
-                        [attr.colspan]="isViatico ? '2' : '5'"
-                        class="bg-primary border-none"
-                      ></td>
-                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                      <td colspan="5" class="bg-primary border-none"></td>
+                      <td>
                         <b>Total:</b>
                       </td>
-                      <td [style.text-align]="isViatico ? 'right' : 'center'">
+                      <td>
                         {{ calcularTotalFinal() | currency }}
                       </td>
-                    </tr>
-                    <tr *ngIf="isViatico">
-                      <td
-                        [attr.colspan]="isViatico ? '2' : '5'"
-                        class="bg-primary border-none"
-                      ></td>
-                      <td [style.text-align]="'right'">
-                        <b>Saldo actual:</b>
-                      </td>
-                      <td [style.text-align]="'right'">
-                        {{ calcularSaldoActual() | currency }}
-                      </td>
+                      <td></td>
                     </tr>
                   </tfoot>
                 </table>
 
-                <!-- Botón de agregar ítem (solo en modo validación) -->
-                <div
-                  *ngIf="!isModoAutorizacion"
-                  class="d-flex justify-content-end mt-4 mb-3"
-                >
+                <!-- Botón de agregar ítem -->
+                <div class="d-flex justify-content-end mt-4 mb-3">
                   <button
                     type="button"
                     class="btn btn-primary btn-agregar"
                     data-bs-toggle="modal"
-                    [attr.data-bs-target]="
-                      isViatico ? '#modalAgregarViatico' : '#modalAgregar'
-                    "
+                    data-bs-target="#modalAgregar"
                     (click)="limpiarFormItem()"
                     [disabled]="
-                      items.length >= 20 ||
-                      (isModoAutorizacion
-                        ? selectedRequisicion?.autorizado === 1
-                        : selectedRequisicion?.validated === 1)
+                      items.length >= 20 || selectedRequisicion?.validated === 1
                     "
                   >
                     <i class="bi bi-plus-circle me-2"></i>Agregar Item
                     <span *ngIf="items.length >= 20"> (Límite alcanzado)</span>
-                    <span
-                      *ngIf="
-                        isModoAutorizacion &&
-                        selectedRequisicion?.autorizado === 1
-                      "
-                    >
-                      (Requisición ya autorizada)</span
-                    >
-                    <span
-                      *ngIf="
-                        !isModoAutorizacion &&
-                        selectedRequisicion?.validated === 1
-                      "
-                    >
+                    <span *ngIf="selectedRequisicion?.validated === 1">
                       (Requisición ya validada)</span
                     >
                   </button>
                 </div>
 
-                <!-- Campos de autorización (siempre visibles) -->
+                <!-- Campos de autorización -->
                 <div class="row g-3">
                   <div class="cell col-sm-6 form-group">
                     <label class="control-label">
@@ -369,7 +215,6 @@
                       <select
                         class="main-element form-control resaltar"
                         [(ngModel)]="approvedBy"
-                        [disabled]="!isModoAutorizacion"
                         required
                       >
                         <option value="">Seleccione...</option>
@@ -398,14 +243,13 @@
                         type="date"
                         class="main-element form-control resaltar"
                         [(ngModel)]="approvedData"
-                        [disabled]="!isModoAutorizacion"
                       />
                     </div>
                   </div>
                 </div>
 
-                <!-- Campos específicos para requisición (solo en modo validación) -->
-                <div *ngIf="!isModoAutorizacion && !isViatico" class="row g-3">
+                <!-- Campos específicos para requisición -->
+                <div class="row g-3">
                   <div class="cell col-sm-6 form-group">
                     <label class="control-label">
                       <span class="label-text"
@@ -446,107 +290,7 @@
                     </div>
                   </div>
 
-                  <!-- Documento de Formato - OCULTO TEMPORALMENTE -->
-                  <!--
-                  <div class="mt-3">
-                    <h5 class="text-start mb-2">Documento de Formato</h5>
-
-                    <div
-                      *ngIf="pdfs.length > 0 && pdfs[0].uploaded"
-                      class="mb-3"
-                    >
-                      <div class="alert alert-info p-2">
-                        <small>Documento actual:</small>
-                      </div>
-                      <div
-                        class="d-flex align-items-center bg-light p-2 rounded"
-                      >
-                        <i class="bi bi-paperclip me-2"></i>
-                        <span
-                          class="doc-name text-truncate"
-                          style="max-width: 200px"
-                        >
-                          {{ pdfs[0].name }}
-                        </span>
-                        <a
-                          href="{{ getDocumentUrl(pdfs[0].url!) }}"
-                          target="_blank"
-                          class="btn btn-sm btn-outline-primary ms-2"
-                          title="Ver documento"
-                        >
-                          <i class="bi bi-eye"></i>
-                        </a>
-                        <button
-                          class="btn btn-sm btn-outline-danger ms-2"
-                          (click)="eliminarDocumentoPrincipal()"
-                          title="Eliminar documento"
-                        >
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div
-                      class="d-flex justify-content-start align-items-center gap-3"
-                    >
-                      <div class="input-group" style="width: 450px">
-                        <input
-                          type="file"
-                          class="form-control form-control-sm {{
-                            !pdfs.length && formSubmitted ? 'is-invalid' : ''
-                          }}"
-                          id="documentInput"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          (change)="onFileSelected($event)"
-                          #fileInput
-                        />
-                        <div
-                          *ngIf="!pdfs.length && formSubmitted"
-                          class="invalid-feedback"
-                        >
-                          Por favor adjunte un documento
-                        </div>
-                        <button
-                          class="btn btn-sm btn-outline-secondary"
-                          type="button"
-                          (click)="agregarDocumento()"
-                          [disabled]="!selectedFile || pdfs.length > 0"
-                        >
-                          <i class="bi bi-upload me-1"></i>Adjuntar
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="text-warning mt-2" style="font-size: 0.95em">
-                      <span *ngIf="pdfs.length > 0 && pdfs[0].uploaded">
-                        Ya existe un documento adjunto. Para cambiarlo, primero
-                        elimina el actual.
-                      </span>
-                      <span *ngIf="pdfs.length === 0 || !pdfs[0].uploaded">
-                        Presiona el botón <b>Adjuntar</b> para subir el archivo
-                        seleccionado.
-                      </span>
-                    </div>
-
-                    <div
-                      *ngIf="pdfs.length > 0 && !pdfs[0].uploaded"
-                      class="mt-2"
-                    >
-                      <span class="badge bg-secondary">
-                        <i class="bi bi-paperclip me-1"></i>
-                        {{ pdfs[0].name }}
-                      </span>
-                      <button
-                        class="btn btn-sm btn-outline-danger"
-                        (click)="eliminarPDF(0)"
-                      >
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    </div>
-                  </div>
-                  -->
-
-                  <!-- Observaciones solo para requisición -->
+                  <!-- Observaciones -->
                   <div class="row mt-4">
                     <div class="cell form-group">
                       <label class="control-label">
@@ -568,56 +312,36 @@
                 <!-- Botón de envío -->
                 <div class="d-flex justify-content-end mt-4">
                   <div class="btn-group gap-3">
+                    <!-- Botón Generar Word -->
+                    <button
+                      (click)="generarDocumentoWord()"
+                      class="btn btn-primary btn-enviar"
+                      [disabled]="!puedeGenerarWord()"
+                      title="Generar documento Word de la requisición validada"
+                    >
+                      <i class="bi bi-file-earmark-word me-2"></i>Generar Word
+                    </button>
+
                     <button
                       (click)="onSubmit()"
                       class="btn btn-primary btn-enviar"
                       [disabled]="
                         !formValido() ||
-                        (isModoAutorizacion
-                          ? selectedRequisicion?.autorizado === 1
-                          : selectedRequisicion?.validated === 1) ||
-                        (!isModoAutorizacion && !todosLosItemsConfirmados())
+                        selectedRequisicion?.validated === 1 ||
+                        !todosLosItemsConfirmados()
                       "
                     >
                       <i class="bi bi-save me-2"></i>
-                      {{
-                        isModoAutorizacion
-                          ? "Autorizar"
-                          : isViatico
-                          ? "Validar Viático"
-                          : "Validar Requisición"
-                      }}
+                      Validar Requisición
                       <span
-                        *ngIf="
-                          !isModoAutorizacion &&
-                          !todosLosItemsConfirmados() &&
-                          items.length > 0
-                        "
+                        *ngIf="!todosLosItemsConfirmados() && items.length > 0"
                       >
                         (Confirmar todos los ítems primero)
                       </span>
-                      <span
-                        *ngIf="
-                          isModoAutorizacion &&
-                          selectedRequisicion?.autorizado === 1
-                        "
-                      >
-                        (Ya autorizada)
-                      </span>
-                      <span
-                        *ngIf="
-                          !isModoAutorizacion &&
-                          selectedRequisicion?.validated === 1
-                        "
-                      >
+                      <span *ngIf="selectedRequisicion?.validated === 1">
                         (Ya validada)
                       </span>
-                      <span
-                        *ngIf="
-                          !isModoAutorizacion &&
-                          selectedRequisicion?.autorizado === 0
-                        "
-                      >
+                      <span *ngIf="selectedRequisicion?.autorizado === 0">
                         (Requiere autorización primero)
                       </span>
                     </button>
@@ -631,1269 +355,1339 @@
     </div>
   </div>
 
-  <div *ngIf="!isModoAutorizacion">
-    <!-- Modal Agregar -->
-    <div class="modal fade" id="modalAgregar" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h1 class="modal-title fs-5">Agregar Item</h1>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form (ngSubmit)="agregarItem($event)">
+  <!-- Modal Agregar -->
+  <div class="modal fade" id="modalAgregar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Agregar Item</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="agregarItem($event)">
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea
+                name="description"
+                class="form-control"
+                [(ngModel)]="description"
+                rows="3"
+                required
+              ></textarea>
+            </div>
+            <div class="row">
               <div class="mb-3">
-                <label class="form-label">Descripción</label>
-                <textarea
-                  name="description"
+                <label class="form-label">Cantidad</label>
+                <input
+                  name="qty"
+                  type="number"
                   class="form-control"
-                  [(ngModel)]="description"
-                  rows="3"
+                  [(ngModel)]="qty"
                   required
-                ></textarea>
+                  min="1"
+                />
               </div>
-              <div class="row">
-                <div class="mb-3">
-                  <label class="form-label">Cantidad</label>
-                  <input
-                    name="qty"
-                    type="number"
-                    class="form-control"
-                    [(ngModel)]="qty"
-                    required
-                    min="1"
-                  />
-                </div>
-              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Unidad</label>
+              <input
+                name="unit"
+                type="text"
+                class="form-control"
+                [(ngModel)]="unit"
+                required
+              />
+            </div>
+
+            <!-- Solicitado por -->
+            <div class="mb-3">
+              <label class="form-label">Solicitado por</label>
+              <ng-multiselect-dropdown
+                [placeholder]="'Seleccione...'"
+                [data]="usuarios"
+                [(ngModel)]="itemRequesterSelected"
+                [settings]="dropdownSettingsUsuario"
+                (onSelect)="onChangeRequester()"
+                (onDeSelect)="onChangeRequester()"
+                name="itemRequesterSelected"
+                required
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Tipo de Proyecto Asociado -->
+            <div class="mb-3">
+              <label class="form-label">Tipo de Proyecto Asociado</label>
+              <select
+                class="form-control"
+                [(ngModel)]="itemTipoProyecto"
+                name="itemTipoProyecto"
+                required
+              >
+                <option value="">Seleccione...</option>
+                <option value="PH">PH</option>
+                <option value="PC">PC</option>
+                <option value="PO">PO</option>
+              </select>
+            </div>
+
+            <!-- Para PH -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PH'">
+              <label class="form-label">Proyecto PH</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPH"
+                [(ngModel)]="itemProyectoPHSeleccionado"
+                name="itemProyectoPHSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PC -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PC'">
+              <label class="form-label">Proyecto PC</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPC"
+                [(ngModel)]="itemProyectoPCSeleccionado"
+                name="itemProyectoPCSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <!-- Para PO -->
+            <div class="mb-3" *ngIf="itemTipoProyecto === 'PO'">
+              <label class="form-label">Proyecto PO</label>
+              <ng-multiselect-dropdown
+                [settings]="dropdownSettings"
+                [data]="proyectosPO"
+                [(ngModel)]="itemProyectoPOSeleccionado"
+                name="itemProyectoPOSeleccionado"
+              >
+              </ng-multiselect-dropdown>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Precio Estimado</label>
+              <input
+                name="estimatedPrice"
+                type="number"
+                step="0.01"
+                class="form-control"
+                [(ngModel)]="estimatedPrice"
+                required
+                min="0.01"
+              />
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                [disabled]="
+                  qty <= 0 ||
+                  !description ||
+                  estimatedPrice <= 0 ||
+                  !itemRequester ||
+                  !itemTipoProyecto ||
+                  (itemTipoProyecto === 'PH' && !itemProyectoPHSeleccionado) ||
+                  (itemTipoProyecto === 'PC' && !itemProyectoPCSeleccionado) ||
+                  (itemTipoProyecto === 'PO' && !itemProyectoPOSeleccionado)
+                "
+              >
+                Agregar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Validación -->
+  <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Validar Ítem</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <!-- Información de solo lectura -->
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <p class="form-control-plaintext">
+                {{ editedItem.description }}
+              </p>
+            </div>
+
+            <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">Unidad</label>
-                <input
-                  name="unit"
-                  type="text"
-                  class="form-control"
-                  [(ngModel)]="unit"
-                  required
-                />
-              </div>
-              <!-- Solicitado por -->
-              <div class="mb-3">
-                <label class="form-label">Solicitado por</label>
-                <ng-multiselect-dropdown
-                  [placeholder]="'Seleccione...'"
-                  [data]="usuarios"
-                  [(ngModel)]="itemRequesterSelected"
-                  [settings]="dropdownSettingsUsuario"
-                  (onSelect)="onChangeRequester()"
-                  (onDeSelect)="onChangeRequester()"
-                  name="itemRequesterSelected"
-                  required
-                >
-                </ng-multiselect-dropdown>
-              </div>
-
-              <!-- Tipo de Proyecto Asociado -->
-              <div class="mb-3">
-                <label class="form-label">Tipo de Proyecto Asociado</label>
-                <select
-                  class="form-control"
-                  [(ngModel)]="itemTipoProyecto"
-                  name="itemTipoProyecto"
-                  required
-                >
-                  <option value="">Seleccione...</option>
-                  <option value="PH">PH</option>
-                  <option value="PC">PC</option>
-                  <option value="PO">PO</option>
-                </select>
-              </div>
-
-              <!-- Para PH -->
-              <div class="mb-3" *ngIf="itemTipoProyecto === 'PH'">
-                <label class="form-label">Proyecto PH</label>
-                <ng-multiselect-dropdown
-                  [settings]="dropdownSettings"
-                  [data]="proyectosPH"
-                  [(ngModel)]="itemProyectoPHSeleccionado"
-                  name="itemProyectoPHSeleccionado"
-                >
-                </ng-multiselect-dropdown>
-              </div>
-
-              <!-- Para PC -->
-              <div class="mb-3" *ngIf="itemTipoProyecto === 'PC'">
-                <label class="form-label">Proyecto PC</label>
-                <ng-multiselect-dropdown
-                  [settings]="dropdownSettings"
-                  [data]="proyectosPC"
-                  [(ngModel)]="itemProyectoPCSeleccionado"
-                  name="itemProyectoPCSeleccionado"
-                >
-                </ng-multiselect-dropdown>
-              </div>
-
-              <!-- Para PO -->
-              <div class="mb-3" *ngIf="itemTipoProyecto === 'PO'">
-                <label class="form-label">Proyecto PO</label>
-                <ng-multiselect-dropdown
-                  [settings]="dropdownSettings"
-                  [data]="proyectosPO"
-                  [(ngModel)]="itemProyectoPOSeleccionado"
-                  name="itemProyectoPOSeleccionado"
-                >
-                </ng-multiselect-dropdown>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Precio Estimado</label>
-                <input
-                  name="estimatedPrice"
-                  type="number"
-                  step="0.01"
-                  class="form-control"
-                  [(ngModel)]="estimatedPrice"
-                  required
-                  min="0.01"
-                />
-              </div>
-              <div class="modal-footer">
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  data-bs-dismiss="modal"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="submit"
-                  class="btn btn-primary"
-                  data-bs-dismiss="modal"
-                  [disabled]="
-                    qty <= 0 ||
-                    !description ||
-                    estimatedPrice <= 0 ||
-                    !itemRequester ||
-                    !itemTipoProyecto ||
-                    (itemTipoProyecto === 'PH' &&
-                      !itemProyectoPHSeleccionado) ||
-                    (itemTipoProyecto === 'PC' &&
-                      !itemProyectoPCSeleccionado) ||
-                    (itemTipoProyecto === 'PO' && !itemProyectoPOSeleccionado)
-                  "
-                >
-                  Agregar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal Agregar para viático -->
-    <div
-      class="modal fade"
-      id="modalAgregarViatico"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h1 class="modal-title fs-5">Agregar Item a Viático</h1>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form (ngSubmit)="agregarItem($event)">
-              <!-- Campos simplificados para viático -->
-              <div class="mb-3">
-                <label class="form-label">Descripción</label>
-                <select
-                  name="description"
-                  class="form-control"
-                  [(ngModel)]="description"
-                  (change)="onGastoChange()"
-                  required
-                >
-                  <option value="">Seleccione...</option>
-                  <option *ngFor="let g of gastosViaticos" [value]="g.gasto">
-                    {{ g.gasto }}
-                  </option>
-                  <option value="Otro">Otro</option>
-                </select>
-              </div>
-
-              <!-- Campo adicional para "Otro" -->
-              <div class="mb-3" *ngIf="otroGastoSeleccionado">
-                <label class="form-label">Especifique el gasto</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  [(ngModel)]="otroGastoDescripcion"
-                  placeholder="Describa el gasto"
-                  name="otroGastoDescripcion"
-                  required
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label"
-                  >Precio Estimado <span style="color: red">*</span></label
-                >
-                <input
-                  name="estimatedPrice"
-                  type="number"
-                  step="0.01"
-                  class="form-control"
-                  [(ngModel)]="estimatedPrice"
-                  required
-                  min="0.01"
-                />
-              </div>
-              <div class="modal-footer">
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  data-bs-dismiss="modal"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="submit"
-                  class="btn btn-primary"
-                  data-bs-dismiss="modal"
-                  [disabled]="!description || estimatedPrice <= 0"
-                >
-                  Agregar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal de Validación MEJORADO -->
-    <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h1 class="modal-title fs-5">Validar Ítem</h1>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form>
-              <!-- Información de solo lectura -->
-              <div class="mb-3">
-                <label class="form-label">Descripción</label>
+                <label class="form-label">Cantidad Solicitada</label>
                 <p class="form-control-plaintext">
-                  {{ editedItem.description }}
+                  {{ editedItem.qty }}
                 </p>
               </div>
-
-              <div *ngIf="!isViatico" class="row">
-                <div class="col-md-6 mb-3">
-                  <label class="form-label">Cantidad Solicitada</label>
-                  <p class="form-control-plaintext">
-                    {{ editedItem.qty }}
-                  </p>
-                </div>
-                <div class="col-md-6 mb-3">
-                  <label class="form-label">Precio Estimado</label>
-                  <p class="form-control-plaintext">
-                    {{ editedItem.estimatedPrice | currency }}
-                  </p>
-                </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Precio Estimado</label>
+                <p class="form-control-plaintext">
+                  {{ editedItem.estimatedPrice | currency }}
+                </p>
               </div>
+            </div>
 
-              <div class="row">
-                <div class="col-md-6 mb-3" *ngIf="!isViatico">
-                  <label class="form-label"
-                    >Cantidad Final <span style="color: red">*</span></label
-                  >
-                  <input
-                    type="number"
-                    class="form-control"
-                    [(ngModel)]="editedItem.qtyFinal"
-                    name="qtyFinal"
-                    required
-                    min="0"
-                    [max]="editedItem.qty"
-                  />
-                </div>
-                <div class="col-md-6 mb-3">
-                  <label class="form-label"
-                    >Precio Final <span style="color: red">*</span></label
-                  >
-                  <input
-                    type="number"
-                    step="0.01"
-                    class="form-control"
-                    [(ngModel)]="editedItem.priceFinal"
-                    name="priceFinal"
-                    required
-                    min="0.01"
-                  />
-                </div>
-              </div>
-
-              <!-- Selector de tipo de documento - AHORA OPCIONAL -->
-              <div class="mb-3">
-                <label class="form-label"> Tipo de Documento </label>
-                <select
-                  class="form-control"
-                  [(ngModel)]="editedItem.tipoDocumento"
-                  name="tipoDocumento"
-                  (change)="onTipoDocumentoChange()"
-                >
-                  <option value="">Seleccione...</option>
-                  <option value="Factura">Factura</option>
-                  <option value="Otro">Otro</option>
-                </select>
-                <div class="text-info mt-1" style="font-size: 0.9em">
-                  <i class="bi bi-info-circle me-1"></i>Opcional: Seleccione el
-                  tipo de documento para mejor organización
-                </div>
-              </div>
-
-              <!-- Mostrar documentos existentes - MEJORADO -->
-              <div
-                class="mb-3"
-                *ngIf="
-                  selectedItem &&
-                  documentosCargados[selectedItem.item] &&
-                  documentosCargados[selectedItem.item].length > 0
-                "
-              >
-                <label class="form-label">Documentos Adjuntos Existentes</label>
-                <div class="alert alert-info p-2">
-                  <small>Documentos ya cargados:</small>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                  <div
-                    *ngFor="
-                      let doc of documentosCargados[selectedItem.item];
-                      let i = index
-                    "
-                    class="documento-item d-flex align-items-center bg-light p-2 rounded"
-                  >
-                    <i class="bi bi-paperclip me-2"></i>
-                    <span
-                      class="doc-name text-truncate"
-                      style="max-width: 200px"
-                    >
-                      {{ doc.file_name }}
-                    </span>
-
-                    <!-- BOTÓN CORREGIDO PARA CONFIGURAR DOCUMENTOS -->
-                    <button
-                      *ngIf="
-                        doc.file_id &&
-                        (doc.file_id.startsWith('Factura') ||
-                          doc.file_id.startsWith('Otro'))
-                      "
-                      class="btn btn-sm btn-outline-warning ms-2"
-                      (click)="abrirModalDesdeBoton(doc, selectedItem.item)"
-                      title="Configurar documento"
-                    >
-                      <i
-                        class="bi"
-                        [class]="
-                          doc.file_id.startsWith('Factura')
-                            ? 'bi-percent'
-                            : 'bi-pencil'
-                        "
-                      ></i>
-                    </button>
-
-                    <a
-                      *ngIf="doc.file_path"
-                      href="{{ getDocumentUrl(doc.file_path) }}"
-                      target="_blank"
-                      class="btn btn-sm btn-outline-primary ms-2"
-                      title="Ver documento"
-                    >
-                      <i class="bi bi-eye"></i>
-                    </a>
-                    <button
-                      class="btn btn-sm btn-outline-danger ms-2"
-                      (click)="
-                        eliminarDocumentoItem(selectedItem.item, i, true)
-                      "
-                      title="Eliminar documento"
-                    >
-                      <i class="bi bi-trash"></i>
-                    </button>
-
-                    <span
-                      class="badge ms-2"
-                      [ngClass]="{
-                        'bg-success': getTipoDocumento(doc) === 'Factura',
-                        'bg-secondary': getTipoDocumento(doc) !== 'Factura'
-                      }"
-                    >
-                      {{ getTipoDocumento(doc) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Mostrar documentos nuevos (aún no guardados) - MEJORADO -->
-              <div
-                class="mb-3"
-                *ngIf="
-                  selectedItem &&
-                  itemDocumentos[selectedItem.item] &&
-                  itemDocumentos[selectedItem.item].length > 0
-                "
-              >
-                <label class="form-label">Documentos Nuevos</label>
-                <div class="alert alert-warning p-2">
-                  <small>Documentos nuevos (se guardarán al confirmar):</small>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                  <div
-                    *ngFor="
-                      let doc of itemDocumentos[selectedItem.item];
-                      let i = index
-                    "
-                    class="documento-item d-flex align-items-center bg-light p-2 rounded"
-                  >
-                    <i class="bi bi-paperclip me-2"></i>
-                    <span
-                      class="doc-name text-truncate"
-                      style="max-width: 200px"
-                      [title]="doc.name"
-                    >
-                      {{ doc.name }}
-                    </span>
-                    <button
-                      class="btn btn-sm btn-outline-danger ms-2"
-                      (click)="
-                        eliminarDocumentoItem(selectedItem.item, i, false)
-                      "
-                      title="Eliminar documento"
-                    >
-                      <i class="bi bi-trash"></i>
-                    </button>
-                    <span
-                      class="badge ms-2"
-                      [ngClass]="{
-                        'bg-success': doc.tipoDocumento === 'Factura',
-                        'bg-secondary': doc.tipoDocumento !== 'Factura'
-                      }"
-                    >
-                      {{ doc.tipoDocumento || "Otro" }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Selector de nuevos documentos - MEJORADO -->
-              <div class="mb-3">
-                <label class="form-label">Nuevos Documentos</label>
-                <div class="input-group">
-                  <input
-                    type="file"
-                    class="form-control"
-                    id="fileInput"
-                    (change)="onItemFilesSelected($event)"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    multiple
-                    #fileInput
-                  />
-                </div>
-
-                <!-- Mensaje informativo MEJORADO -->
-                <div class="text-info mt-2" style="font-size: 0.95em">
-                  <i class="bi bi-info-circle me-1"></i>
-                  Los archivos se adjuntarán automáticamente al seleccionarlos
-                </div>
-              </div>
-
-              <div class="modal-footer">
-                <button
-                  type="button"
-                  class="btn btn-danger"
-                  data-bs-dismiss="modal"
-                  (click)="eliminarItem(selectedItem)"
-                >
-                  <i class="bi bi-trash me-1"></i>Eliminar Ítem
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  data-bs-dismiss="modal"
-                  (click)="confirmarItem()"
-                  [disabled]="
-                    !editedItem.priceFinal ||
-                    (!isViatico && !editedItem.qtyFinal) ||
-                    ((documentosCargados[selectedItem?.item] || []).length ===
-                      0 &&
-                      (itemDocumentos[selectedItem?.item] || []).length === 0)
-                  "
-                >
-                  <i class="bi bi-check-circle me-1"></i>Confirmar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal Impuestos para Facturas - CORREGIDO -->
-    <div
-      class="modal fade"
-      id="modalImpuestos"
-      tabindex="-1"
-      aria-hidden="true"
-      data-bs-backdrop="static"
-    >
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h1 class="modal-title fs-5">Impuestos y Descuentos</h1>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form>
-              <div class="mb-3">
+            <div class="row">
+              <div class="col-md-6 mb-3">
                 <label class="form-label"
-                  >Archivo: {{ selectedDocumento?.file_name }}</label
+                  >Cantidad Final <span style="color: red">*</span></label
                 >
+                <input
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="editedItem.qtyFinal"
+                  name="qtyFinal"
+                  required
+                  min="0"
+                  [max]="editedItem.qty"
+                />
               </div>
-              <div class="row mb-3">
-                <div class="col-md-4">
-                  <label class="form-label">
-                    Fecha del Gasto <span style="color: red">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    class="form-control"
-                    [(ngModel)]="editedDocumento.fecha"
-                    name="fecha"
-                    required
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label">
-                    Proveedor <span style="color: red">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    [(ngModel)]="editedDocumento.proveedor"
-                    name="proveedor"
-                    required
-                    placeholder="Nombre del proveedor"
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label">
-                    RFC <span style="color: red">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    [(ngModel)]="editedDocumento.rfc"
-                    name="rfc"
-                    required
-                    placeholder="RFC del proveedor"
-                  />
-                </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label"
+                  >Precio Final <span style="color: red">*</span></label
+                >
+                <input
+                  type="number"
+                  step="0.01"
+                  class="form-control"
+                  [(ngModel)]="editedItem.priceFinal"
+                  name="priceFinal"
+                  required
+                  min="0.01"
+                />
               </div>
+            </div>
 
-              <div class="row mb-3">
-                <div class="col-md-6">
-                  <label class="form-label">
-                    Gasto <span style="color: red">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    class="form-control"
-                    [(ngModel)]="editedDocumento.gasto"
-                    name="gasto"
-                    required
-                    min="0.01"
-                    (ngModelChange)="calcularImpuestosDocumento()"
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Total con Impuestos</label>
-                  <input
-                    type="text"
-                    class="form-control bg-light"
-                    [value]="editedDocumento.total | currency"
-                    disabled
-                  />
-                </div>
+            <!-- Selector de tipo de documento - OPCIONAL -->
+            <div class="mb-3">
+              <label class="form-label"> Tipo de Documento </label>
+              <select
+                class="form-control"
+                [(ngModel)]="editedItem.tipoDocumento"
+                name="tipoDocumento"
+                (change)="onTipoDocumentoChange()"
+              >
+                <option value="">Seleccione...</option>
+                <option value="Factura">Factura</option>
+                <option value="Otro">Otro</option>
+              </select>
+              <div class="text-info mt-1" style="font-size: 0.9em">
+                <i class="bi bi-info-circle me-1"></i>Opcional: Seleccione el
+                tipo de documento para mejor organización
               </div>
+            </div>
 
-              <!-- Sección de Importes Base -->
-              <div class="row mb-3">
-                <div class="col-md-6 mb-3">
-                  <div class="form-check">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="docBase16Check"
-                      [(ngModel)]="editedDocumento.importe_base_16"
-                      name="importe_base_16"
-                      (ngModelChange)="calcularImpuestosDocumento()"
-                    />
-                    <label class="form-check-label" for="docBase16Check">
-                      Importe Base 16%
-                    </label>
-                  </div>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                  <div class="form-check">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="docBase0Check"
-                      [(ngModel)]="editedDocumento.importe_base_0"
-                      name="importe_base_0"
-                      (ngModelChange)="calcularImpuestosDocumento()"
-                    />
-                    <label class="form-check-label" for="docBase0Check">
-                      Importe Base 0%
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Campos para montos base cuando ambos están seleccionados -->
-              <div class="row mb-3" *ngIf="mostrarMontosBase">
-                <div class="col-md-6">
-                  <label class="form-label">
-                    Monto Base 16% <span style="color: red">*</span>
-                  </label>
-                  <div class="input-group">
-                    <span class="input-group-text">$</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      class="form-control"
-                      [(ngModel)]="montoBase16"
-                      name="montoBase16"
-                      min="0"
-                      (ngModelChange)="calcularImpuestosDocumento()"
-                      required
-                    />
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">
-                    Monto Base 0% <span style="color: red">*</span>
-                  </label>
-                  <div class="input-group">
-                    <span class="input-group-text">$</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      class="form-control"
-                      [(ngModel)]="montoBase0"
-                      name="montoBase0"
-                      min="0"
-                      (ngModelChange)="calcularImpuestosDocumento()"
-                      required
-                    />
-                  </div>
-                </div>
-                <div class="col-12 mt-2">
-                  <small class="text-muted">
-                    La suma de ambos montos debe ser igual al subtotal:
-                    {{ editedDocumento.subtotal | currency }}
-                  </small>
-                </div>
-              </div>
-
-              <div class="card mb-3">
-                <div class="card-header bg-light">
-                  <h6 class="mb-0">Impuestos y Descuentos</h6>
-                </div>
-                <div class="card-body">
-                  <div class="row">
-                    <!-- Sección IVA -->
-                    <div class="col-md-6 mb-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="docIvaCheck"
-                          [(ngModel)]="editedDocumento.aplicarIVA"
-                          name="aplicarIVA"
-                          (ngModelChange)="calcularImpuestosDocumento()"
-                        />
-                        <label class="form-check-label" for="docIvaCheck">
-                          IVA
-                        </label>
-                      </div>
-                      <div *ngIf="editedDocumento.aplicarIVA" class="mt-2">
-                        <label class="form-label small"
-                          >Porcentaje IVA (%)</label
-                        >
-                        <div class="input-group input-group-sm">
-                          <input
-                            type="number"
-                            step="0.01"
-                            class="form-control"
-                            [(ngModel)]="editedDocumento.ivaPorcentaje"
-                            name="ivaPorcentaje"
-                            min="0"
-                            max="100"
-                            (ngModelChange)="calcularImpuestosDocumento()"
-                          />
-                          <span class="input-group-text">%</span>
-                        </div>
-                        <small class="text-muted">
-                          Monto IVA: {{ editedDocumento.montoIVA | currency }}
-                        </small>
-                      </div>
-                    </div>
-
-                    <!-- Sección Retención -->
-                    <div class="col-md-6 mb-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="docRetencionCheck"
-                          [(ngModel)]="editedDocumento.aplicarRetencion"
-                          name="aplicarRetencion"
-                          (ngModelChange)="calcularImpuestosDocumento()"
-                        />
-                        <label class="form-check-label" for="docRetencionCheck">
-                          Retención
-                        </label>
-                      </div>
-                      <div
-                        *ngIf="editedDocumento.aplicarRetencion"
-                        class="mt-2"
-                      >
-                        <label class="form-label small"
-                          >Porcentaje Retención (%)</label
-                        >
-                        <div class="input-group input-group-sm">
-                          <input
-                            type="number"
-                            step="0.01"
-                            class="form-control"
-                            [(ngModel)]="editedDocumento.retencionPorcentaje"
-                            name="retencionPorcentaje"
-                            min="0"
-                            max="100"
-                            (ngModelChange)="calcularImpuestosDocumento()"
-                          />
-                          <span class="input-group-text">%</span>
-                        </div>
-                        <small class="text-muted">
-                          Monto Retención:
-                          {{ editedDocumento.montoRetencion | currency }}
-                        </small>
-                      </div>
-                    </div>
-
-                    <!-- Sección ISH -->
-                    <div class="col-md-6 mb-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="docIshCheck"
-                          [(ngModel)]="editedDocumento.aplicarISH"
-                          name="aplicarISH"
-                          (ngModelChange)="calcularImpuestosDocumento()"
-                        />
-                        <label class="form-check-label" for="docIshCheck">
-                          ISH
-                        </label>
-                      </div>
-                      <div *ngIf="editedDocumento.aplicarISH" class="mt-2">
-                        <label class="form-label small"
-                          >Porcentaje ISH (%)</label
-                        >
-                        <div class="input-group input-group-sm">
-                          <input
-                            type="number"
-                            step="0.01"
-                            class="form-control"
-                            [(ngModel)]="editedDocumento.ishPorcentaje"
-                            name="ishPorcentaje"
-                            min="0"
-                            max="100"
-                            (ngModelChange)="calcularImpuestosDocumento()"
-                          />
-                          <span class="input-group-text">%</span>
-                        </div>
-                        <small class="text-muted">
-                          Monto ISH: {{ editedDocumento.montoISH | currency }}
-                        </small>
-                      </div>
-                    </div>
-
-                    <!-- Sección IEPS -->
-                    <div class="col-md-6 mb-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="docIepsCheck"
-                          [(ngModel)]="editedDocumento.aplicarIEPS"
-                          name="aplicarIEPS"
-                          (ngModelChange)="calcularImpuestosDocumento()"
-                        />
-                        <label class="form-check-label" for="docIepsCheck">
-                          IEPS
-                        </label>
-                      </div>
-                      <div *ngIf="editedDocumento.aplicarIEPS" class="mt-2">
-                        <label class="form-label small">Monto IEPS</label>
-                        <div class="input-group input-group-sm">
-                          <span class="input-group-text">$</span>
-                          <input
-                            type="number"
-                            step="0.01"
-                            class="form-control"
-                            [(ngModel)]="editedDocumento.montoIEPS"
-                            name="montoIEPS"
-                            min="0"
-                            (ngModelChange)="calcularImpuestosDocumento()"
-                            placeholder="0.00"
-                          />
-                        </div>
-                        <small class="text-muted">
-                          Monto IEPS: {{ editedDocumento.montoIEPS | currency }}
-                        </small>
-                      </div>
-                    </div>
-                    <div class="col-12 mb-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="docOtrosCheck"
-                          [(ngModel)]="editedDocumento.aplicarOtros"
-                          name="aplicarOtros"
-                          (ngModelChange)="calcularImpuestosDocumento()"
-                        />
-                        <label class="form-check-label" for="docOtrosCheck">
-                          Aplicar Otros
-                        </label>
-                      </div>
-
-                      <div *ngIf="editedDocumento.aplicarOtros" class="mt-2">
-                        <div class="row mb-2">
-                          <div class="col-md-6">
-                            <label class="form-label">Tipo de Operación</label>
-                            <select
-                              class="form-select"
-                              [(ngModel)]="editedDocumento.tipoOperacionOtros"
-                              name="tipoOperacionOtros"
-                              (ngModelChange)="onTipoOperacionChange()"
-                            >
-                              <option value="suma">Suma</option>
-                              <option value="resta">Resta</option>
-                            </select>
-                          </div>
-                          <div class="col-md-6">
-                            <label class="form-label">Monto Otros</label>
-                            <div class="input-group">
-                              <span class="input-group-text">$</span>
-                              <input
-                                type="number"
-                                step="0.01"
-                                class="form-control"
-                                [(ngModel)]="editedDocumento.montoOtrosVisual"
-                                name="montoOtrosVisual"
-                                min="0.01"
-                                (ngModelChange)="actualizarMontoOtrosConSigno()"
-                                placeholder="0.00"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <label class="form-label">Concepto de Otros</label>
-                        <input
-                          type="text"
-                          class="form-control"
-                          [(ngModel)]="editedDocumento.conceptoOtros"
-                          name="conceptoOtros"
-                          placeholder="Descripción del concepto otros"
-                        />
-
-                        <div
-                          *ngIf="editedDocumento.montoOtros > 0"
-                          class="mt-2"
-                        >
-                          <small class="text-muted">
-                            Monto Otros:
-                            {{ editedDocumento.montoOtros | currency }} ({{
-                              editedDocumento.tipoOperacionOtros === "suma"
-                                ? "+"
-                                : "-"
-                            }})
-                          </small>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="border-top pt-3 mt-3">
-                    <div class="row">
-                      <!-- Mostrar bases cuando están activas -->
-                      <div
-                        class="col-6"
-                        *ngIf="editedDocumento.importe_base_16"
-                      >
-                        <strong>Base 16%:</strong>
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.importe_base_16"
-                      >
-                        {{ montoBase16 | currency }}
-                      </div>
-
-                      <div class="col-6" *ngIf="editedDocumento.importe_base_0">
-                        <strong>Base 0%:</strong>
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.importe_base_0"
-                      >
-                        {{ montoBase0 | currency }}
-                      </div>
-
-                      <!-- Línea separadora si hay bases -->
-                      <div
-                        class="col-12 border-top mt-1 mb-2"
-                        *ngIf="
-                          editedDocumento.importe_base_16 ||
-                          editedDocumento.importe_base_0
-                        "
-                      ></div>
-
-                      <div class="col-6">
-                        <strong>Subtotal:</strong>
-                      </div>
-                      <div class="col-6 text-end">
-                        {{ editedDocumento.subtotal | currency }}
-                      </div>
-
-                      <div class="col-6" *ngIf="editedDocumento.montoIVA > 0">
-                        <strong
-                          >IVA ({{
-                            editedDocumento.ivaPorcentaje || 16
-                          }}%):</strong
-                        >
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.montoIVA > 0"
-                      >
-                        +{{ editedDocumento.montoIVA | currency }}
-                      </div>
-
-                      <div
-                        class="col-6"
-                        *ngIf="editedDocumento.montoRetencion > 0"
-                      >
-                        <strong
-                          >Retención ({{
-                            editedDocumento.retencionPorcentaje || 4
-                          }}%):</strong
-                        >
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.montoRetencion > 0"
-                      >
-                        -{{ editedDocumento.montoRetencion | currency }}
-                      </div>
-
-                      <div class="col-6" *ngIf="editedDocumento.montoISH > 0">
-                        <strong
-                          >ISH ({{
-                            editedDocumento.ishPorcentaje || 3.5
-                          }}%):</strong
-                        >
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.montoISH > 0"
-                      >
-                        +{{ editedDocumento.montoISH | currency }}
-                      </div>
-
-                      <div class="col-6" *ngIf="editedDocumento.montoIEPS > 0">
-                        <strong>IEPS:</strong>
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.montoIEPS > 0"
-                      >
-                        +{{ editedDocumento.montoIEPS | currency }}
-                      </div>
-
-                      <div
-                        class="col-6"
-                        *ngIf="editedDocumento.montoOtros !== 0"
-                      >
-                        <strong
-                          >Otros ({{
-                            editedDocumento.tipoOperacionOtros === "suma"
-                              ? "+"
-                              : "-"
-                          }}):</strong
-                        >
-                      </div>
-                      <div
-                        class="col-6 text-end"
-                        *ngIf="editedDocumento.montoOtros !== 0"
-                      >
-                        {{
-                          editedDocumento.tipoOperacionOtros === "suma"
-                            ? "+"
-                            : "-"
-                        }}{{ editedDocumento.montoOtros | currency }}
-                      </div>
-
-                      <div class="col-6 border-top">
-                        <strong>Total:</strong>
-                      </div>
-                      <div class="col-6 text-end border-top">
-                        <strong>{{ editedDocumento.total | currency }}</strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              data-bs-dismiss="modal"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="guardarImpuestosDocumento()"
-              [disabled]="
-                !editedDocumento.gasto ||
-                editedDocumento.gasto <= 0 ||
-                !editedDocumento.fecha ||
-                !editedDocumento.proveedor ||
-                !editedDocumento.rfc
+            <!-- Mostrar documentos existentes -->
+            <div
+              class="mb-3"
+              *ngIf="
+                selectedItem &&
+                documentosCargados[selectedItem.item] &&
+                documentosCargados[selectedItem.item].length > 0
               "
             >
-              <i class="bi bi-check-circle me-1"></i>Guardar Datos
-            </button>
-          </div>
+              <label class="form-label">Documentos Adjuntos Existentes</label>
+              <div class="alert alert-info p-2">
+                <small>Documentos ya cargados:</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <div
+                  *ngFor="
+                    let doc of documentosCargados[selectedItem.item];
+                    let i = index
+                  "
+                  class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                >
+                  <i class="bi bi-paperclip me-2"></i>
+                  <span class="doc-name text-truncate" style="max-width: 200px">
+                    {{ doc.file_name }}
+                  </span>
+
+                  <!-- Botón para configurar documentos -->
+                  <button
+                    *ngIf="
+                      doc.file_id &&
+                      (doc.file_id.startsWith('Factura') ||
+                        doc.file_id.startsWith('Otro'))
+                    "
+                    class="btn btn-sm btn-outline-warning ms-2"
+                    (click)="abrirModalDesdeBoton(doc, selectedItem.item)"
+                    title="Configurar documento"
+                  >
+                    <i
+                      class="bi"
+                      [class]="
+                        doc.file_id.startsWith('Factura')
+                          ? 'bi-percent'
+                          : 'bi-pencil'
+                      "
+                    ></i>
+                  </button>
+
+                  <a
+                    *ngIf="doc.file_path"
+                    href="{{ getDocumentUrl(doc.file_path) }}"
+                    target="_blank"
+                    class="btn btn-sm btn-outline-primary ms-2"
+                    title="Ver documento"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <button
+                    class="btn btn-sm btn-outline-danger ms-2"
+                    (click)="eliminarDocumentoItem(selectedItem.item, i, true)"
+                    title="Eliminar documento"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+
+                  <span
+                    class="badge ms-2"
+                    [ngClass]="{
+                      'bg-success': getTipoDocumento(doc) === 'Factura',
+                      'bg-secondary': getTipoDocumento(doc) !== 'Factura'
+                    }"
+                  >
+                    {{ getTipoDocumento(doc) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mostrar documentos nuevos (aún no guardados) -->
+            <div
+              class="mb-3"
+              *ngIf="
+                selectedItem &&
+                itemDocumentos[selectedItem.item] &&
+                itemDocumentos[selectedItem.item].length > 0
+              "
+            >
+              <label class="form-label">Documentos Nuevos</label>
+              <div class="alert alert-warning p-2">
+                <small>Documentos nuevos (se guardarán al confirmar):</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <div
+                  *ngFor="
+                    let doc of itemDocumentos[selectedItem.item];
+                    let i = index
+                  "
+                  class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                >
+                  <i class="bi bi-paperclip me-2"></i>
+                  <span
+                    class="doc-name text-truncate"
+                    style="max-width: 200px"
+                    [title]="doc.name"
+                  >
+                    {{ doc.name }}
+                  </span>
+                  <button
+                    class="btn btn-sm btn-outline-danger ms-2"
+                    (click)="eliminarDocumentoItem(selectedItem.item, i, false)"
+                    title="Eliminar documento"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  <span
+                    class="badge ms-2"
+                    [ngClass]="{
+                      'bg-success': doc.tipoDocumento === 'Factura',
+                      'bg-secondary': doc.tipoDocumento !== 'Factura'
+                    }"
+                  >
+                    {{ doc.tipoDocumento || "Otro" }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selector de nuevos documentos -->
+            <div class="mb-3">
+              <label class="form-label">Nuevos Documentos</label>
+              <div class="input-group">
+                <input
+                  type="file"
+                  class="form-control"
+                  id="fileInput"
+                  (change)="onItemFilesSelected($event)"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  #fileInput
+                />
+              </div>
+
+              <!-- Mensaje informativo -->
+              <div class="text-info mt-2" style="font-size: 0.95em">
+                <i class="bi bi-info-circle me-1"></i>
+                Los archivos se adjuntarán automáticamente al seleccionarlos
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-danger"
+                data-bs-dismiss="modal"
+                (click)="eliminarItem(selectedItem)"
+              >
+                <i class="bi bi-trash me-1"></i>Eliminar Ítem
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-bs-dismiss="modal"
+                (click)="confirmarItem()"
+                [disabled]="
+                  !editedItem.priceFinal ||
+                  !editedItem.qtyFinal ||
+                  ((documentosCargados[selectedItem?.item] || []).length ===
+                    0 &&
+                    (itemDocumentos[selectedItem?.item] || []).length === 0)
+                "
+              >
+                <i class="bi bi-check-circle me-1"></i>Confirmar
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Modal Otro para Otros Gastos - CORREGIDO -->
-    <div
-      class="modal fade"
-      id="modalOtro"
-      tabindex="-1"
-      aria-hidden="true"
-      data-bs-backdrop="static"
-    >
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h1 class="modal-title fs-5">Datos del Gasto</h1>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form>
-              <div class="mb-3">
-                <label class="form-label"
-                  >Archivo: {{ selectedDocumento?.file_name }}</label
-                >
+  <!-- Modal Impuestos para Facturas -->
+  <div
+    class="modal fade"
+    id="modalImpuestos"
+    tabindex="-1"
+    aria-hidden="true"
+    data-bs-backdrop="static"
+  >
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Impuestos y Descuentos</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <!-- Información del XML encontrado -->
+            <div
+              *ngIf="xmlEncontrado && xmlInfo"
+              class="alert alert-success mb-3"
+            >
+              <div class="d-flex align-items-center">
+                <i class="bi bi-file-earmark-check-fill me-2 fs-4"></i>
+                <div>
+                  <strong>XML CFDI encontrado:</strong>
+                  <div class="small">
+                    UUID: {{ xmlInfo.uuid }} | Emisor: {{ xmlInfo.emisor }} |
+                    Fecha: {{ xmlInfo.fecha }} | Total:
+                    {{ xmlInfo.total | currency }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- <div
+              *ngIf="
+                !xmlEncontrado &&
+                selectedDocumento?.file_id?.startsWith('Factura')
+              "
+              class="alert alert-warning mb-3"
+            >
+              <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>
+                  <strong>XML no encontrado:</strong>
+                  <div class="small">
+                    No se encontró un XML CFDI relacionado con este documento.
+                    Puede buscarlo manualmente ingresando el UUID.
+                  </div>
+                </div>
+              </div>
+            </div> -->
+
+            <!-- Búsqueda de XML CFDI
+            <div class="row mb-3">
+              <div class="col-md-12">
+                <label class="form-label">Buscar XML CFDI</label>
+                <div class="input-group">
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="uuidInput"
+                    placeholder="Ingrese UUID o busque automáticamente"
+                    [(ngModel)]="uuidBusqueda"
+                    name="uuidBusqueda"
+                  />
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    (click)="buscarXMLManual()"
+                    [disabled]="!uuidBusqueda"
+                  >
+                    <i class="bi bi-search me-1"></i>Buscar XML
+                  </button>
+                  <button
+                    class="btn btn-outline-info"
+                    type="button"
+                    (click)="buscarXMLPorArchivo()"
+                    title="Intentar extraer UUID del nombre del archivo"
+                  >
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i>Extraer
+                    del archivo
+                  </button>
+                  <button
+                    class="btn btn-outline-danger"
+                    type="button"
+                    (click)="limpiarDatosXML()"
+                    title="Limpiar datos XML"
+                  >
+                    <i class="bi bi-x-circle me-1"></i>Limpiar
+                  </button>
+                </div>
+                <small class="text-muted">
+                  El UUID se encuentra en el nombre del archivo XML o en el
+                  comprobante
+                </small>
+              </div>
+            </div> -->
+
+            <!-- <div class="mb-3">
+              <label class="form-label"
+                >Archivo: {{ selectedDocumento?.file_name }}</label
+              >
+            </div> -->
+            <div class="row mb-3">
+              <div class="col-md-4">
+                <label class="form-label">
+                  Fecha del Gasto <span style="color: red">*</span>
+                </label>
+                <input
+                  type="date"
+                  class="form-control"
+                  [(ngModel)]="editedDocumento.fecha"
+                  name="fecha"
+                  required
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">
+                  Proveedor <span style="color: red">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="editedDocumento.proveedor"
+                  name="proveedor"
+                  required
+                  placeholder="Nombre del proveedor"
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">
+                  RFC <span style="color: red">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="editedDocumento.rfc"
+                  name="rfc"
+                  required
+                  placeholder="RFC del proveedor"
+                />
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label">
+                  Gasto <span style="color: red">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  class="form-control"
+                  [(ngModel)]="editedDocumento.gasto"
+                  name="gasto"
+                  required
+                  min="0.01"
+                  (ngModelChange)="calcularImpuestosDocumento()"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Total con Impuestos</label>
+                <input
+                  type="text"
+                  class="form-control bg-light"
+                  [value]="editedDocumento.total | currency"
+                  disabled
+                />
+              </div>
+            </div>
+
+            <!-- Sección de Importes Base -->
+            <div class="row mb-3">
+              <div class="col-md-6 mb-3">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="docBase16Check"
+                    [(ngModel)]="editedDocumento.importe_base_16"
+                    name="importe_base_16"
+                    (ngModelChange)="calcularImpuestosDocumento()"
+                  />
+                  <label class="form-check-label" for="docBase16Check">
+                    Importe Base 16%
+                  </label>
+                </div>
               </div>
 
-              <!-- Sección para cantidad de gastos -->
-              <div class="row mb-3">
-                <div class="col-md-6">
-                  <label class="form-label">
-                    Cantidad de Gastos <span style="color: red">*</span>
+              <div class="col-md-6 mb-3">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="docBase0Check"
+                    [(ngModel)]="editedDocumento.importe_base_0"
+                    name="importe_base_0"
+                    (ngModelChange)="calcularImpuestosDocumento()"
+                  />
+                  <label class="form-check-label" for="docBase0Check">
+                    Importe Base 0%
                   </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Campos para montos base cuando ambos están seleccionados -->
+            <div class="row mb-3" *ngIf="mostrarMontosBase">
+              <div class="col-md-6">
+                <label class="form-label">
+                  Monto Base 16% <span style="color: red">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
                   <input
                     type="number"
+                    step="0.01"
                     class="form-control"
-                    [(ngModel)]="cantidadGastos"
-                    name="cantidadGastos"
-                    min="1"
-                    max="20"
-                    (change)="generarFormulariosGastos()"
+                    [(ngModel)]="montoBase16"
+                    name="montoBase16"
+                    min="0"
+                    (ngModelChange)="calcularImpuestosDocumento()"
                     required
                   />
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label">
-                    Última Fecha Registrada <span style="color: red">*</span>
-                  </label>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">
+                  Monto Base 0% <span style="color: red">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
                   <input
-                    type="date"
+                    type="number"
+                    step="0.01"
                     class="form-control"
-                    [(ngModel)]="fechaUnicaGasto"
-                    name="fechaUnicaGasto"
+                    [(ngModel)]="montoBase0"
+                    name="montoBase0"
+                    min="0"
+                    (ngModelChange)="calcularImpuestosDocumento()"
                     required
                   />
                 </div>
               </div>
-
-              <div class="row mb-3">
-                <div class="col-md-6 mb-3">
-                  <div class="form-check">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="docBase16Check"
-                      [(ngModel)]="editedDocumento.importe_base_16"
-                      name="importe_base_16"
-                    />
-                    <label class="form-check-label" for="docBase16Check">
-                      Importe Base 16%
-                    </label>
-                  </div>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                  <div class="form-check">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="docBase0Check"
-                      [(ngModel)]="editedDocumento.importe_base_0"
-                      name="importe_base_0"
-                    />
-                    <label class="form-check-label" for="docBase0Check">
-                      Importe Base 0%
-                    </label>
-                  </div>
-                </div>
+              <div class="col-12 mt-2">
+                <small class="text-muted">
+                  La suma de ambos montos debe ser igual al subtotal:
+                  {{ editedDocumento.subtotal | currency }}
+                </small>
               </div>
+            </div>
 
-              <!-- Formularios dinámicos para gastos -->
-              <div *ngIf="gastosArray.length > 0" class="mb-4">
-                <h6 class="mb-3">Detalles de Gastos</h6>
-
-                <div
-                  *ngFor="let gasto of gastosArray; let i = index"
-                  class="card mb-3"
-                >
-                  <div class="card-header bg-light">
-                    <h6 class="mb-0">Gasto {{ i + 1 }}</h6>
-                  </div>
-                  <div class="card-body">
-                    <div class="row">
-                      <div class="col-md-8 mb-3">
-                        <label class="form-label">
-                          Descripción <span style="color: red">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          class="form-control"
-                          [(ngModel)]="gasto.descripcion"
-                          name="descripcion{{ i }}"
-                          placeholder="Descripción del gasto"
-                          required
-                        />
-                      </div>
-                      <div class="col-md-4 mb-3">
-                        <label class="form-label">
-                          Monto <span style="color: red">*</span>
-                        </label>
+            <div class="card mb-3">
+              <div class="card-header bg-light">
+                <h6 class="mb-0">Impuestos y Descuentos</h6>
+              </div>
+              <div class="card-body">
+                <div class="row">
+                  <!-- Sección IVA -->
+                  <div class="col-md-6 mb-3">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="docIvaCheck"
+                        [(ngModel)]="editedDocumento.aplicarIVA"
+                        name="aplicarIVA"
+                        (ngModelChange)="calcularImpuestosDocumento()"
+                      />
+                      <label class="form-check-label" for="docIvaCheck">
+                        IVA
+                      </label>
+                    </div>
+                    <div *ngIf="editedDocumento.aplicarIVA" class="mt-2">
+                      <label class="form-label small">Porcentaje IVA (%)</label>
+                      <div class="input-group input-group-sm">
                         <input
                           type="number"
                           step="0.01"
                           class="form-control"
-                          [(ngModel)]="gasto.monto"
-                          name="monto{{ i }}"
-                          min="0.01"
-                          (input)="calcularTotalGastos()"
-                          required
+                          [(ngModel)]="editedDocumento.ivaPorcentaje"
+                          name="ivaPorcentaje"
+                          min="0"
+                          max="100"
+                          (ngModelChange)="calcularImpuestosDocumento()"
                         />
+                        <span class="input-group-text">%</span>
+                      </div>
+                      <small class="text-muted">
+                        Monto IVA: {{ editedDocumento.montoIVA | currency }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <!-- Sección Retención -->
+                  <div class="col-md-6 mb-3">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="docRetencionCheck"
+                        [(ngModel)]="editedDocumento.aplicarRetencion"
+                        name="aplicarRetencion"
+                        (ngModelChange)="calcularImpuestosDocumento()"
+                      />
+                      <label class="form-check-label" for="docRetencionCheck">
+                        Retención
+                      </label>
+                    </div>
+                    <div *ngIf="editedDocumento.aplicarRetencion" class="mt-2">
+                      <label class="form-label small"
+                        >Porcentaje Retención (%)</label
+                      >
+                      <div class="input-group input-group-sm">
+                        <input
+                          type="number"
+                          step="0.01"
+                          class="form-control"
+                          [(ngModel)]="editedDocumento.retencionPorcentaje"
+                          name="retencionPorcentaje"
+                          min="0"
+                          max="100"
+                          (ngModelChange)="calcularImpuestosDocumento()"
+                        />
+                        <span class="input-group-text">%</span>
+                      </div>
+                      <small class="text-muted">
+                        Monto Retención:
+                        {{ editedDocumento.montoRetencion | currency }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <!-- Sección ISH -->
+                  <div class="col-md-6 mb-3">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="docIshCheck"
+                        [(ngModel)]="editedDocumento.aplicarISH"
+                        name="aplicarISH"
+                        (ngModelChange)="calcularImpuestosDocumento()"
+                      />
+                      <label class="form-check-label" for="docIshCheck">
+                        ISH
+                      </label>
+                    </div>
+                    <div *ngIf="editedDocumento.aplicarISH" class="mt-2">
+                      <label class="form-label small">Porcentaje ISH (%)</label>
+                      <div class="input-group input-group-sm">
+                        <input
+                          type="number"
+                          step="0.01"
+                          class="form-control"
+                          [(ngModel)]="editedDocumento.ishPorcentaje"
+                          name="ishPorcentaje"
+                          min="0"
+                          max="100"
+                          (ngModelChange)="calcularImpuestosDocumento()"
+                        />
+                        <span class="input-group-text">%</span>
+                      </div>
+                      <small class="text-muted">
+                        Monto ISH: {{ editedDocumento.montoISH | currency }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <!-- Sección IEPS -->
+                  <div class="col-md-6 mb-3">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="docIepsCheck"
+                        [(ngModel)]="editedDocumento.aplicarIEPS"
+                        name="aplicarIEPS"
+                        (ngModelChange)="calcularImpuestosDocumento()"
+                      />
+                      <label class="form-check-label" for="docIepsCheck">
+                        IEPS
+                      </label>
+                    </div>
+                    <div *ngIf="editedDocumento.aplicarIEPS" class="mt-2">
+                      <label class="form-label small">Monto IEPS</label>
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text">$</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          class="form-control"
+                          [(ngModel)]="editedDocumento.montoIEPS"
+                          name="montoIEPS"
+                          min="0"
+                          (ngModelChange)="calcularImpuestosDocumento()"
+                          placeholder="0.00"
+                        />
+                      </div>
+                      <small class="text-muted">
+                        Monto IEPS: {{ editedDocumento.montoIEPS | currency }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div class="col-12 mb-3">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="docOtrosCheck"
+                        [(ngModel)]="editedDocumento.aplicarOtros"
+                        name="aplicarOtros"
+                        (ngModelChange)="calcularImpuestosDocumento()"
+                      />
+                      <label class="form-check-label" for="docOtrosCheck">
+                        Aplicar Otros
+                      </label>
+                    </div>
+
+                    <div *ngIf="editedDocumento.aplicarOtros" class="mt-2">
+                      <div class="row mb-2">
+                        <div class="col-md-6">
+                          <label class="form-label">Tipo de Operación</label>
+                          <select
+                            class="form-select"
+                            [(ngModel)]="editedDocumento.tipoOperacionOtros"
+                            name="tipoOperacionOtros"
+                            (ngModelChange)="onTipoOperacionChange()"
+                          >
+                            <option value="suma">Suma</option>
+                            <option value="resta">Resta</option>
+                          </select>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label">Monto Otros</label>
+                          <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              class="form-control"
+                              [(ngModel)]="editedDocumento.montoOtrosVisual"
+                              name="montoOtrosVisual"
+                              min="0.01"
+                              (ngModelChange)="actualizarMontoOtrosConSigno()"
+                              placeholder="0.00"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <label class="form-label">Concepto de Otros</label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        [(ngModel)]="editedDocumento.conceptoOtros"
+                        name="conceptoOtros"
+                        placeholder="Descripción del concepto otros"
+                      />
+
+                      <div *ngIf="editedDocumento.montoOtros > 0" class="mt-2">
+                        <small class="text-muted">
+                          Monto Otros:
+                          {{ editedDocumento.montoOtros | currency }}({{
+                            editedDocumento.tipoOperacionOtros === "suma"
+                              ? "+"
+                              : "-"
+                          }})
+                        </small>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Total de gastos -->
-                <div class="card bg-light">
-                  <div class="card-body">
-                    <div class="row">
-                      <div class="col-6">
-                        <strong>Total de Gastos:</strong>
-                      </div>
-                      <div class="col-6 text-end">
-                        <strong>{{ totalGastos | currency }}</strong>
-                      </div>
+                <div class="border-top pt-3 mt-3">
+                  <div class="row">
+                    <!-- Mostrar bases cuando están activas -->
+                    <div class="col-6" *ngIf="editedDocumento.importe_base_16">
+                      <strong>Base 16%:</strong>
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.importe_base_16"
+                    >
+                      {{ montoBase16 | currency }}
+                    </div>
+
+                    <div class="col-6" *ngIf="editedDocumento.importe_base_0">
+                      <strong>Base 0%:</strong>
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.importe_base_0"
+                    >
+                      {{ montoBase0 | currency }}
+                    </div>
+
+                    <!-- Línea separadora si hay bases -->
+                    <div
+                      class="col-12 border-top mt-1 mb-2"
+                      *ngIf="
+                        editedDocumento.importe_base_16 ||
+                        editedDocumento.importe_base_0
+                      "
+                    ></div>
+
+                    <div class="col-6">
+                      <strong>Subtotal:</strong>
+                    </div>
+                    <div class="col-6 text-end">
+                      {{ editedDocumento.subtotal | currency }}
+                    </div>
+
+                    <div class="col-6" *ngIf="editedDocumento.montoIVA > 0">
+                      <strong
+                        >IVA ({{
+                          editedDocumento.ivaPorcentaje || 16
+                        }}%):</strong
+                      >
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.montoIVA > 0"
+                    >
+                      +{{ editedDocumento.montoIVA | currency }}
+                    </div>
+
+                    <div
+                      class="col-6"
+                      *ngIf="editedDocumento.montoRetencion > 0"
+                    >
+                      <strong
+                        >Retención ({{
+                          editedDocumento.retencionPorcentaje || 4
+                        }}%):</strong
+                      >
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.montoRetencion > 0"
+                    >
+                      -{{ editedDocumento.montoRetencion | currency }}
+                    </div>
+
+                    <div class="col-6" *ngIf="editedDocumento.montoISH > 0">
+                      <strong
+                        >ISH ({{
+                          editedDocumento.ishPorcentaje || 3.5
+                        }}%):</strong
+                      >
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.montoISH > 0"
+                    >
+                      +{{ editedDocumento.montoISH | currency }}
+                    </div>
+
+                    <div class="col-6" *ngIf="editedDocumento.montoIEPS > 0">
+                      <strong>IEPS:</strong>
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.montoIEPS > 0"
+                    >
+                      +{{ editedDocumento.montoIEPS | currency }}
+                    </div>
+
+                    <div class="col-6" *ngIf="editedDocumento.montoOtros !== 0">
+                      <strong
+                        >Otros ({{
+                          editedDocumento.tipoOperacionOtros === "suma"
+                            ? "+"
+                            : "-"
+                        }}):</strong
+                      >
+                    </div>
+                    <div
+                      class="col-6 text-end"
+                      *ngIf="editedDocumento.montoOtros !== 0"
+                    >
+                      {{
+                        editedDocumento.tipoOperacionOtros === "suma"
+                          ? "+"
+                          : "-"
+                      }}{{ editedDocumento.montoOtros | currency }}
+                    </div>
+
+                    <div class="col-6 border-top">
+                      <strong>Total:</strong>
+                    </div>
+                    <div class="col-6 text-end border-top">
+                      <strong>{{ editedDocumento.total | currency }}</strong>
                     </div>
                   </div>
                 </div>
               </div>
-            </form>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="guardarImpuestosDocumento()"
+            [disabled]="
+              !editedDocumento.gasto ||
+              editedDocumento.gasto <= 0 ||
+              !editedDocumento.fecha ||
+              !editedDocumento.proveedor ||
+              !editedDocumento.rfc
+            "
+          >
+            <i class="bi bi-check-circle me-1"></i>Guardar Datos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Otro para Otros Gastos -->
+  <div
+    class="modal fade"
+    id="modalOtro"
+    tabindex="-1"
+    aria-hidden="true"
+    data-bs-backdrop="static"
+  >
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5">Datos del Gasto</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="mb-3">
+              <label class="form-label"
+                >Archivo: {{ selectedDocumento?.file_name }}</label
+              >
+            </div>
+
+            <!-- Sección para cantidad de gastos -->
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label">
+                  Cantidad de Gastos <span style="color: red">*</span>
+                </label>
+                <input
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="cantidadGastos"
+                  name="cantidadGastos"
+                  min="1"
+                  max="20"
+                  (change)="generarFormulariosGastos()"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">
+                  Última Fecha Registrada <span style="color: red">*</span>
+                </label>
+                <input
+                  type="date"
+                  class="form-control"
+                  [(ngModel)]="fechaUnicaGasto"
+                  name="fechaUnicaGasto"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- NUEVO CAMPO: Proveedor -->
+            <div class="row mb-3">
+              <div class="col-md-12">
+                <label class="form-label">
+                  Proveedor <span style="color: red">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="proveedorOtro"
+                  name="proveedorOtro"
+                  required
+                  placeholder="Nombre del proveedor"
+                />
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6 mb-3">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="docBase16Check"
+                    [(ngModel)]="editedDocumento.importe_base_16"
+                    name="importe_base_16"
+                  />
+                  <label class="form-check-label" for="docBase16Check">
+                    Importe Base 16%
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="docBase0Check"
+                    [(ngModel)]="editedDocumento.importe_base_0"
+                    name="importe_base_0"
+                  />
+                  <label class="form-check-label" for="docBase0Check">
+                    Importe Base 0%
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Formularios dinámicos para gastos -->
+            <div *ngIf="gastosArray.length > 0" class="mb-4">
+              <h6 class="mb-3">Detalles de Gastos</h6>
+
+              <div
+                *ngFor="let gasto of gastosArray; let i = index"
+                class="card mb-3"
+              >
+                <div class="card-header bg-light">
+                  <h6 class="mb-0">Gasto {{ i + 1 }}</h6>
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-8 mb-3">
+                      <label class="form-label">
+                        Descripción <span style="color: red">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        class="form-control"
+                        [(ngModel)]="gasto.descripcion"
+                        name="descripcion{{ i }}"
+                        placeholder="Descripción del gasto"
+                        required
+                      />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                      <label class="form-label">
+                        Monto <span style="color: red">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        class="form-control"
+                        [(ngModel)]="gasto.monto"
+                        name="monto{{ i }}"
+                        min="0.01"
+                        (input)="calcularTotalGastos()"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Total de gastos -->
+              <div class="card bg-light">
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-6">
+                      <strong>Total de Gastos:</strong>
+                    </div>
+                    <div class="col-6 text-end">
+                      <strong>{{ totalGastos | currency }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="guardarDatosOtro()"
+            [disabled]="
+              !fechaUnicaGasto ||
+              !proveedorOtro ||
+              cantidadGastos < 1 ||
+              gastosArray.length === 0 ||
+              !validarGastosCompletos() ||
+              totalGastos <= 0
+            "
+          >
+            <i class="bi bi-check-circle me-1"></i>Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal No Comprado (Versión Simplificada) -->
+  <div
+    class="modal fade"
+    id="modalNoComprado"
+    tabindex="-1"
+    aria-hidden="true"
+    data-bs-backdrop="static"
+  >
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-6">Marcar Ítem como No Comprado</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+            (click)="cerrarModalNoComprado()"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <!-- Información básica del ítem -->
+          <div class="mb-3">
+            <p class="small text-muted mb-2">Ítem seleccionado:</p>
+            <p class="mb-1">
+              <strong>#{{ itemParaNoComprado?.item }}</strong> -
+              {{ itemParaNoComprado?.description }}
+            </p>
+            <p class="small text-muted mb-3">
+              Cantidad: {{ itemParaNoComprado?.qty }} | Solicitante:
+              {{ itemParaNoComprado?.requester }}
+            </p>
           </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              data-bs-dismiss="modal"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="guardarDatosOtro()"
-              [disabled]="
-                !fechaUnicaGasto ||
-                cantidadGastos < 1 ||
-                gastosArray.length === 0 ||
-                !validarGastosCompletos() ||
-                totalGastos <= 0
-              "
-            >
-              <i class="bi bi-check-circle me-1"></i>Guardar
-            </button>
+
+          <!-- Campo para el motivo -->
+          <div class="mb-3">
+            <label class="form-label small">
+              Motivo <span class="text-danger">*</span>
+            </label>
+            <textarea
+              class="form-control form-control-sm"
+              [(ngModel)]="motivoNoComprado"
+              name="motivoNoComprado"
+              rows="4"
+              placeholder="Explique brevemente por qué no se compró este ítem..."
+              required
+            ></textarea>
           </div>
+
+          <!-- Nota informativa simple -->
+          <div class="alert alert-light border small p-2 mb-0">
+            <span class="text-muted">
+              El ítem será eliminado de esta requisición y sus documentos
+              asociados se marcarán como eliminados.
+            </span>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            data-bs-dismiss="modal"
+            (click)="cerrarModalNoComprado()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-warning btn-sm"
+            (click)="confirmarNoComprado()"
+            [disabled]="!motivoNoComprado.trim()"
+          >
+            Confirmar
+          </button>
         </div>
       </div>
     </div>

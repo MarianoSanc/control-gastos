@@ -25,6 +25,7 @@
                       class="main-element form-control resaltar"
                       [(ngModel)]="selectedRequisicion"
                       (change)="onRequisicionSeleccionada()"
+                      name="selectedRequisicion"
                       required
                     >
                       <option value="">Seleccione...</option>
@@ -50,6 +51,7 @@
                       class="main-element form-control resaltar"
                       [(ngModel)]="requiredDate"
                       (change)="onDateChange()"
+                      name="requiredDate"
                     />
                   </div>
                 </div>
@@ -64,9 +66,44 @@
                         type="number"
                         class="main-element form-control resaltar"
                         [(ngModel)]="numeroPersonas"
+                        (ngModelChange)="onNumeroPersonasChange()"
+                        name="numeroPersonas"
                         min="1"
                         (change)="checkForChanges()"
                       />
+                    </div>
+                  </div>
+
+                  <div
+                    *ngIf="isViatico && numeroPersonas > 0"
+                    class="row g-3 mt-3"
+                  >
+                    <div class="col-12">
+                      <h6>Personal que asistirá:</h6>
+                    </div>
+
+                    <div
+                      *ngFor="
+                        let index of [].constructor(numeroPersonas);
+                        let i = index
+                      "
+                      class="cell col-sm-6 form-group"
+                    >
+                      <label class="control-label">
+                        <span class="label-text">Persona {{ i + 1 }}</span>
+                      </label>
+                      <div class="field">
+                        <ng-multiselect-dropdown
+                          *ngIf="dropdownSettingsUsuario && usuarios?.length"
+                          [settings]="dropdownSettingsUsuario"
+                          [data]="usuarios"
+                          [(ngModel)]="personasSeleccionadas[i]"
+                          (onSelect)="onChangePersona(i)"
+                          (onDeSelect)="onChangePersona(i)"
+                          name="persona{{ i }}"
+                        >
+                        </ng-multiselect-dropdown>
+                      </div>
                     </div>
                   </div>
                   <div class="cell col-sm-2 form-group">
@@ -78,6 +115,7 @@
                         type="number"
                         class="main-element form-control resaltar"
                         [(ngModel)]="numeroDias"
+                        name="numeroDias"
                         min="1"
                         (change)="checkForChanges()"
                       />
@@ -93,6 +131,7 @@
                         step="0.01"
                         class="main-element form-control resaltar"
                         [(ngModel)]="viaticoPresupuesto"
+                        name="viaticoPresupuesto"
                         min="0.01"
                         (change)="checkForChanges()"
                       />
@@ -109,6 +148,7 @@
                         [(ngModel)]="viaticoSolicitanteSelected"
                         (onSelect)="onChangeViaticoSolicitante()"
                         (onDeSelect)="onChangeViaticoSolicitante()"
+                        name="viaticoSolicitanteSelected"
                       >
                       </ng-multiselect-dropdown>
                     </div>
@@ -121,6 +161,7 @@
                       <select
                         class="form-control"
                         [(ngModel)]="viaticoTipoProyecto"
+                        name="viaticoTipoProyecto"
                         (change)="checkForChanges()"
                       >
                         <option value="">Seleccione...</option>
@@ -145,6 +186,7 @@
                         [(ngModel)]="viaticoProyectoSelected"
                         (onSelect)="checkForChanges()"
                         (onDeSelect)="checkForChanges()"
+                        name="viaticoProyectoSelectedPH"
                       >
                       </ng-multiselect-dropdown>
                       <ng-multiselect-dropdown
@@ -154,6 +196,7 @@
                         [(ngModel)]="viaticoProyectoSelected"
                         (onSelect)="checkForChanges()"
                         (onDeSelect)="checkForChanges()"
+                        name="viaticoProyectoSelectedPC"
                       >
                       </ng-multiselect-dropdown>
                       <ng-multiselect-dropdown
@@ -163,6 +206,7 @@
                         [(ngModel)]="viaticoProyectoSelected"
                         (onSelect)="checkForChanges()"
                         (onDeSelect)="checkForChanges()"
+                        name="viaticoProyectoSelectedPO"
                       >
                       </ng-multiselect-dropdown>
                     </div>
@@ -181,6 +225,13 @@
                         {{
                           isViatico ? "el viático" : "la requisición"
                         }}</strong
+                      >
+                    </li>
+                    <li>
+                      <strong
+                        >Para ítems con descripción "Alimentos" u "Otro", es
+                        obligatorio completar las aclaraciones por
+                        documento</strong
                       >
                     </li>
                   </ul>
@@ -296,6 +347,7 @@
                         class="main-element form-control resaltar"
                         [(ngModel)]="approvedBy"
                         (change)="checkForChanges()"
+                        name="approvedBy"
                         required
                       >
                         <option value="">Seleccione...</option>
@@ -325,6 +377,7 @@
                         class="main-element form-control resaltar"
                         [(ngModel)]="approvedDate"
                         (change)="checkForChanges()"
+                        name="approvedDate"
                         required
                       />
                     </div>
@@ -342,6 +395,7 @@
                         class="main-element form-control resaltar"
                         [(ngModel)]="receivedBy"
                         (change)="checkForChanges()"
+                        name="receivedBy"
                         required
                       >
                         <option value="">Seleccione...</option>
@@ -368,6 +422,7 @@
                         class="main-element form-control resaltar"
                         [(ngModel)]="receivedDate"
                         (change)="checkForChanges()"
+                        name="receivedDate"
                         required
                       />
                     </div>
@@ -770,7 +825,7 @@
             <div *ngIf="isViatico" class="mb-3">
               <label class="form-label">Descripción</label>
               <select
-                name="description"
+                name="editedDescription"
                 class="form-control"
                 [(ngModel)]="editedItem.description"
                 (change)="onGastoChangeEdit()"
@@ -798,7 +853,7 @@
             <div *ngIf="!isViatico" class="mb-3">
               <label class="form-label">Descripción</label>
               <textarea
-                name="description"
+                name="editedDescription"
                 class="form-control"
                 [(ngModel)]="editedItem.description"
                 rows="3"
@@ -810,7 +865,7 @@
               <div class="mb-3">
                 <label class="form-label">Cantidad</label>
                 <input
-                  name="qty"
+                  name="editedQty"
                   type="number"
                   class="form-control"
                   [(ngModel)]="editedItem.qty"
@@ -822,7 +877,7 @@
             <div *ngIf="!isViatico" class="col-md-6 mb-3">
               <label class="form-label">Unidad</label>
               <input
-                name="unit"
+                name="editedUnit"
                 type="text"
                 class="form-control"
                 [(ngModel)]="editedItem.unit"
@@ -906,7 +961,7 @@
             <div class="mb-3">
               <label class="form-label">Precio Estimado</label>
               <input
-                name="estimatedPrice"
+                name="editedEstimatedPrice"
                 type="number"
                 step="0.01"
                 class="form-control"
@@ -915,12 +970,13 @@
                 min="0.01"
               />
             </div>
+
             <div class="mb-3">
               <label class="form-label">Tipo de Documento</label>
               <select
                 class="form-control"
                 [(ngModel)]="editedItem.tipoDocumento"
-                name="tipoDocumento"
+                name="editedTipoDocumento"
                 (change)="onTipoDocumentoChange()"
               >
                 <option value="">Seleccione...</option>
@@ -956,44 +1012,78 @@
                       let doc of documentosCargados[selectedItem?.item];
                       let i = index
                     "
-                    class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                    class="documento-item d-flex flex-column align-items-start bg-light p-2 rounded mb-2"
+                    style="width: 100%"
                   >
-                    <i class="bi bi-paperclip me-2"></i>
-                    <span
-                      class="doc-name text-truncate"
-                      style="max-width: 200px"
-                    >
-                      {{ doc.file_name }}
-                    </span>
-                    <a
-                      *ngIf="doc.file_path"
-                      href="{{ getDocumentUrl(doc.file_path) }}"
-                      target="_blank"
-                      class="btn btn-sm btn-outline-primary ms-2"
-                      title="Descargar documento"
-                    >
-                      <i class="bi bi-download"></i>
-                    </a>
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-danger ms-2"
-                      (click)="
-                        eliminarDocumentoItem(selectedItem.item, i, true)
-                      "
-                      title="Eliminar documento"
-                    >
-                      <i class="bi bi-trash"></i>
-                    </button>
+                    <div class="d-flex align-items-center w-100">
+                      <i class="bi bi-paperclip me-2"></i>
+                      <span
+                        class="doc-name text-truncate"
+                        style="max-width: 200px"
+                      >
+                        {{ doc.file_name }}
+                      </span>
+                      <a
+                        *ngIf="doc.file_path"
+                        href="{{ getDocumentUrl(doc.file_path) }}"
+                        target="_blank"
+                        class="btn btn-sm btn-outline-primary ms-2"
+                        title="Descargar documento"
+                      >
+                        <i class="bi bi-download"></i>
+                      </a>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger ms-2"
+                        (click)="
+                          eliminarDocumentoItem(selectedItem.item, i, true)
+                        "
+                        title="Eliminar documento"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
 
-                    <span
-                      class="badge ms-2"
-                      [ngClass]="{
-                        'bg-success': getTipoDocumento(doc) === 'Factura',
-                        'bg-secondary': getTipoDocumento(doc) !== 'Factura'
-                      }"
+                      <span
+                        class="badge ms-2"
+                        [ngClass]="{
+                          'bg-success': getTipoDocumento(doc) === 'Factura',
+                          'bg-secondary': getTipoDocumento(doc) !== 'Factura'
+                        }"
+                      >
+                        {{ getTipoDocumento(doc) }}
+                      </span>
+                    </div>
+
+                    <div
+                      *ngIf="
+                        selectedItem &&
+                        selectedItem.description &&
+                        (selectedItem.description
+                          .toLowerCase()
+                          .includes('alimentos') ||
+                          selectedItem.description
+                            .toLowerCase()
+                            .includes('otro'))
+                      "
+                      class="mt-2 w-100"
                     >
-                      {{ getTipoDocumento(doc) }}
-                    </span>
+                      <label class="form-label small mb-1"
+                        >Aclaraciones para este documento:</label
+                      >
+                      <textarea
+                        class="form-control form-control-sm"
+                        [(ngModel)]="
+                          aclaracionesPorDocumento[selectedItem.item][i]
+                        "
+                        [ngModelOptions]="{ standalone: true }"
+                        rows="2"
+                        [placeholder]="getPlaceholderAclaraciones(selectedItem)"
+                        style="font-size: 0.85rem"
+                      ></textarea>
+                      <!-- <small class="text-muted"
+                        >Aclaraciones específicas para este documento</small
+                      > -->
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1015,40 +1105,78 @@
                       let doc of itemDocumentos[selectedItem?.item];
                       let i = index
                     "
-                    class="documento-item d-flex align-items-center bg-light p-2 rounded"
+                    class="documento-item d-flex flex-column align-items-start bg-light p-2 rounded mb-2"
+                    style="width: 100%"
                   >
-                    <i class="bi bi-paperclip me-2"></i>
-                    <span
-                      class="doc-name text-truncate"
-                      style="max-width: 200px"
-                      [title]="doc.name"
-                    >
-                      {{ doc.name }}
-                      <small
-                        *ngIf="doc.nombrePersonalizado"
-                        class="text-muted d-block"
+                    <div class="d-flex align-items-center w-100">
+                      <i class="bi bi-paperclip me-2"></i>
+                      <span
+                        class="doc-name text-truncate"
+                        style="max-width: 200px"
+                        [title]="doc.name"
                       >
-                      </small>
-                    </span>
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-danger ms-2"
-                      (click)="
-                        eliminarDocumentoItem(selectedItem.item, i, false)
+                        {{ doc.name }}
+                        <small
+                          *ngIf="doc.nombrePersonalizado"
+                          class="text-muted d-block"
+                        >
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger ms-2"
+                        (click)="
+                          eliminarDocumentoItem(selectedItem.item, i, false)
+                        "
+                        title="Eliminar documento"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                      <span
+                        class="badge ms-2"
+                        [ngClass]="{
+                          'bg-success': doc.tipoDocumento === 'Factura',
+                          'bg-secondary': doc.tipoDocumento !== 'Factura'
+                        }"
+                      >
+                        {{ doc.tipoDocumento || "Otro" }}
+                      </span>
+                    </div>
+
+                    <div
+                      *ngIf="
+                        selectedItem &&
+                        selectedItem.description &&
+                        (selectedItem.description
+                          .toLowerCase()
+                          .includes('alimentos') ||
+                          selectedItem.description
+                            .toLowerCase()
+                            .includes('otro'))
                       "
-                      title="Eliminar documento"
+                      class="mt-2 w-100"
                     >
-                      <i class="bi bi-trash"></i>
-                    </button>
-                    <span
-                      class="badge ms-2"
-                      [ngClass]="{
-                        'bg-success': doc.tipoDocumento === 'Factura',
-                        'bg-secondary': doc.tipoDocumento !== 'Factura'
-                      }"
-                    >
-                      {{ doc.tipoDocumento || "Otro" }}
-                    </span>
+                      <label class="form-label small mb-1"
+                        >Aclaraciones para este documento:</label
+                      >
+                      <textarea
+                        class="form-control form-control-sm"
+                        [(ngModel)]="
+                          aclaracionesPorDocumento[selectedItem.item][
+                            documentosCargados[selectedItem.item]
+                              ? documentosCargados[selectedItem.item].length + i
+                              : i
+                          ]
+                        "
+                        [ngModelOptions]="{ standalone: true }"
+                        rows="2"
+                        [placeholder]="getPlaceholderAclaraciones(selectedItem)"
+                        style="font-size: 0.85rem"
+                      ></textarea>
+                      <!-- <small class="text-muted"
+                        >Aclaraciones específicas para este documento</small
+                      > -->
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1074,6 +1202,11 @@
                 <i class="bi bi-info-circle me-1"></i>
                 Una vez seleccionados los archivos vuelva a escoger el tipo de
                 documento para asignarlo a los archivos nuevos.
+              </div>
+              <div class="mt-2" style="font-size: 0.9em; color: #000000">
+                <i class="bi bi-info-circle me-1"></i>
+                Las aclaraciones solo se solicitan para ítems con descripción
+                "Alimentos" u "Otro", sin importar el tipo de documento.
               </div>
             </div>
 

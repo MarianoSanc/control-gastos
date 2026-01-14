@@ -24,6 +24,7 @@ export class EditRequisicionComponent implements OnInit {
   requisitionNumber: string = '';
   requisitionName: string = '';
   requiredDate: string = '';
+  observaciones: string = '';
 
   requisicionesDisponibles: any[] = [];
   selectedRequisicion: any = null;
@@ -169,6 +170,7 @@ export class EditRequisicionComponent implements OnInit {
       this.requisitionNumber = '';
       this.requisitionName = '';
       this.requiredDate = '';
+      this.observaciones = '';
       this.items = [];
       this.originalData = null;
       this.hasChanges = false;
@@ -178,6 +180,7 @@ export class EditRequisicionComponent implements OnInit {
 
     this.originalData = {
       requiredDate: this.selectedRequisicion.requireddate || '',
+      observations: this.selectedRequisicion.observations || '',
       items: [],
       viaticoData: this.isViatico
         ? {
@@ -192,6 +195,7 @@ export class EditRequisicionComponent implements OnInit {
     };
 
     this.requisitionName = this.selectedRequisicion.requisitionname || '';
+    this.observaciones = this.selectedRequisicion.observations || '';
 
     if (this.isViatico) {
       this.viaticoNumber =
@@ -321,7 +325,14 @@ export class EditRequisicionComponent implements OnInit {
         this.viaticoSolicitante !== originalViaticoData.solicitadoPor;
     }
 
-    this.hasChanges = dateChanged || itemsChanged || viaticoFieldsChanged;
+    const originalObservations = this.selectedRequisicion.observations || '';
+    const observationsChanged = this.observaciones !== originalObservations;
+
+    this.hasChanges =
+      dateChanged ||
+      itemsChanged ||
+      viaticoFieldsChanged ||
+      observationsChanged;
   }
 
   private cargarItems(): Promise<void> {
@@ -806,6 +817,7 @@ export class EditRequisicionComponent implements OnInit {
       presupuesto_final: saldoActual,
       tipo_proyecto: this.viaticoTipoProyecto,
       proyecto: proyectoNombre,
+      observations: this.observaciones,
       total: this.calcularTotal(),
       items: this.items,
       completarDespues: completarDespues,
@@ -825,6 +837,7 @@ export class EditRequisicionComponent implements OnInit {
           presupuesto_final: viaticoData.presupuesto_final,
           tipoproyecto: viaticoData.tipo_proyecto,
           proyecto: viaticoData.proyecto,
+          observations: viaticoData.observations,
           total: viaticoData.total,
           modified_by_id: viaticoData.modified_by_id,
         },
@@ -930,6 +943,7 @@ export class EditRequisicionComponent implements OnInit {
       requisition_number: this.requisitionNumber,
       requisition_name: this.requisitionName,
       required_date: this.requiredDate,
+      observations: this.observaciones,
       total: this.calcularTotal(),
       items: this.items,
     };
@@ -942,6 +956,7 @@ export class EditRequisicionComponent implements OnInit {
         attributes: {
           requisitionname: requisicionData.requisition_name,
           requireddate: requisicionData.required_date,
+          observations: requisicionData.observations,
           total: requisicionData.total,
           modified_by_id: requisicionData.modified_by_id,
         },
@@ -1054,6 +1069,7 @@ export class EditRequisicionComponent implements OnInit {
     this.requisitionNumber = '';
     this.viaticoNumber = '';
     this.requiredDate = '';
+    this.observaciones = '';
     this.items = [];
 
     this.numeroPersonas = 0;
@@ -1253,8 +1269,12 @@ export class EditRequisicionComponent implements OnInit {
       body: cuerpoCorreo,
       correos: [
         {
-          email: 'abeltran@hvtest.com.mx',
-          name: 'Alberto Beltran Paredes',
+          email: 'iesquivel@hvtest.com.mx',
+          name: 'Itzel Esquivel',
+        },
+        {
+          email: 'fmartinez@hvtest.com.mx',
+          name: 'Fabiola Martinez Reyes',
         },
       ],
     };
@@ -1278,7 +1298,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private generarCuerpoCorreoAutorizacion(): string {
     const idCRM = this.viaticoSolicitanteSelected[0]?.id_crm || '';
-    const enlaceEdicion = `http://192.168.1.200:81/POHVTEST/val-requisicion?id=${idCRM}`;
+    const enlaceEdicion = `http://192.168.1.200:81/CRM/#Requisition`;
 
     return `
 <!DOCTYPE html>
@@ -1286,7 +1306,7 @@ export class EditRequisicionComponent implements OnInit {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Requisición Lista para Autorizar</title>
+    <title>Requisición Lista para Validar</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -1338,8 +1358,8 @@ export class EditRequisicionComponent implements OnInit {
 <body>
     <div class="container">
         <div class="header">
-            <h2>✅ Requisición Lista para Autorizar</h2>
-            <p>Se ha completado una requisición que está lista para su autorización.</p>
+            <h2>✅ Requisición Lista para Validar</h2>
+            <p>Se ha completado una requisición que está lista para su validacion.</p>
         </div>
         
         <div class="info-section">
@@ -1357,12 +1377,15 @@ export class EditRequisicionComponent implements OnInit {
               }
             )}</p>
             <p><strong>Número de ítems:</strong> ${this.items.length}</p>
+            <p><strong>Observaciones:</strong> ${
+              this.observaciones || 'Ninguna'
+            }</p>
         </div>
         
-        <p>La requisición ha sido completada por el solicitante y está lista para ser autorizada.</p>
+        <p>La requisición ha sido completada por el solicitante y está lista para ser validada.</p>
         
         <a href="${enlaceEdicion}" class="btn-validar">
-            📋 Autorizar Requisición
+            📋 Validar Requisición
         </a>
         
         <p style="margin-top: 20px; font-size: 0.9em; color: #6c757d;">
@@ -1390,6 +1413,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private limpiarCambiosGuardados(): void {
     if (this.selectedRequisicion) {
+      this.selectedRequisicion.observations = this.observaciones;
       this.onRequisicionSeleccionada();
     }
     this.hasChanges = false;

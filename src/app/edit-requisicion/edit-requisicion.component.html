@@ -284,9 +284,35 @@
                   </button>
                 </div>
 
+                <!-- Campo de Observaciones -->
+                <div class="row mt-4">
+                  <div class="cell form-group">
+                    <label class="control-label">
+                      <span class="label-text">Observaciones</span>
+                    </label>
+                    <div class="field">
+                      <textarea
+                        class="main-element form-control resaltar"
+                        [(ngModel)]="observaciones"
+                        name="observaciones"
+                        rows="4"
+                        style="white-space: pre-wrap"
+                        placeholder="Justifique o agregue notas sobre los ítems solicitados..."
+                        (change)="checkForChanges()"
+                      ></textarea>
+                      <div class="text-muted mt-2" style="font-size: 0.85em">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Este campo es opcional. Úselo para justificar cambios,
+                        aclarar detalles o agregar notas sobre lo solicitado. No
+                        es obligatorio para completar la requisición.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="d-flex justify-content-end mt-4">
                   <div class="btn-group gap-3">
-                    <button
+                    <!-- <button
                       (click)="generarDocumentoWord()"
                       *ngIf="!isViatico"
                       class="btn btn-primary btn-enviar"
@@ -294,7 +320,7 @@
                       title="Generar documento Word"
                     >
                       <i class="bi bi-file-earmark-word me-2"></i>Generar Word
-                    </button>
+                    </button> -->
 
                     <button
                       (click)="onSubmit()"

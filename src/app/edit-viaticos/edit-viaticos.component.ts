@@ -92,6 +92,11 @@ export class EditViaticosComponent implements OnInit {
 
   documentosPendientes: any[] = [];
 
+  personasViatico: any[] = [];
+  personasSeleccionadas: any[][] = [];
+
+  aclaracionesPorDocumento: { [key: string]: { [key: number]: string } } = {};
+
   dropdownSettingsUsuario: IDropdownSettings = {
     singleSelection: true,
     idField: 'no_nomina',
@@ -297,6 +302,88 @@ export class EditViaticosComponent implements OnInit {
           : null,
       },
     };
+    this.cargarPersonasViatico();
+  }
+
+  private cargarPersonasViatico(): void {
+    try {
+      // Intentar cargar desde personas_detalle (formato JSON)
+      if (this.selectedRequisicion.personas_detalle) {
+        const personasDetalle = JSON.parse(
+          this.selectedRequisicion.personas_detalle
+        );
+        this.personasSeleccionadas = [];
+
+        personasDetalle.forEach((persona: any, index: number) => {
+          const usuarioEncontrado = this.usuarios.find(
+            (u) =>
+              u.no_nomina === persona.usuario_id ||
+              u.fullName === persona.nombre_completo
+          );
+
+          if (usuarioEncontrado) {
+            this.personasSeleccionadas[index] = [usuarioEncontrado];
+          } else {
+            this.personasSeleccionadas[index] = [];
+          }
+        });
+      }
+      // Si no existe personas_detalle, intentar con personas (array de strings)
+      else if (this.selectedRequisicion.personas) {
+        const personasArray = JSON.parse(this.selectedRequisicion.personas);
+        this.personasSeleccionadas = [];
+
+        personasArray.forEach((nombre: string, index: number) => {
+          const usuarioEncontrado = this.usuarios.find(
+            (u) => u.fullName === nombre
+          );
+
+          if (usuarioEncontrado) {
+            this.personasSeleccionadas[index] = [usuarioEncontrado];
+          } else {
+            this.personasSeleccionadas[index] = [];
+          }
+        });
+      } else {
+        // Inicializar array vacío con el número correcto de personas
+        this.personasSeleccionadas = Array(this.numeroPersonas).fill([]);
+      }
+
+      this.actualizarPersonasViatico();
+    } catch (error) {
+      console.error('Error al cargar personas del viático:', error);
+      this.personasSeleccionadas = Array(this.numeroPersonas).fill([]);
+    }
+  }
+
+  onNumeroPersonasChange(): void {
+    const nuevoNumero = this.numeroPersonas;
+    const actualNumero = this.personasSeleccionadas.length;
+
+    if (nuevoNumero > actualNumero) {
+      for (let i = actualNumero; i < nuevoNumero; i++) {
+        this.personasSeleccionadas.push([]);
+      }
+    } else {
+      this.personasSeleccionadas = this.personasSeleccionadas.slice(
+        0,
+        nuevoNumero
+      );
+    }
+
+    this.actualizarPersonasViatico();
+    this.checkForChanges();
+  }
+
+  actualizarPersonasViatico(): void {
+    this.personasViatico = this.personasSeleccionadas
+      .filter((seleccion) => seleccion && seleccion.length > 0)
+      .map((seleccion) => seleccion[0].fullName);
+  }
+
+  onChangePersona(index: number): void {
+    this.actualizarPersonasViatico();
+    this.checkForChanges();
   }
 
   private configurarProyectoSeleccionado(): void {
@@ -419,6 +506,7 @@ export class EditViaticosComponent implements OnInit {
       projectName: item.projectName,
       estimatedPrice: item.estimatedPrice,
       total: item.total,
+      aclaraciones: item.aclaraciones || '',
     };
   }
 
@@ -464,6 +552,12 @@ export class EditViaticosComponent implements OnInit {
               estimatedPrice:
                 Number(item.total) || Number(item.estimated_price) || 0,
               total: Number(item.total) || Number(item.estimated_price) || 0,
+              aclaraciones: item.aclaraciones || '',
+              qty: item.quantity || 0,
+              unit: item.unit || '',
+              requester: item.requester || '',
+              tipoProyecto: item.tipo_proyecto || '',
+              projectName: item.project_name || '',
             }));
           } else {
             this.items = [];
@@ -584,6 +678,7 @@ export class EditViaticosComponent implements OnInit {
         description: descripcionFinal,
         estimatedPrice: this.estimatedPrice,
         total: this.estimatedPrice,
+        aclaraciones: '',
       };
 
       this.items.push(newItem);
@@ -603,6 +698,7 @@ export class EditViaticosComponent implements OnInit {
         projectName: itemProject,
         estimatedPrice: this.estimatedPrice,
         total: this.qty * this.estimatedPrice,
+        aclaraciones: '',
       };
 
       this.items.push(newItem);
@@ -675,6 +771,10 @@ export class EditViaticosComponent implements OnInit {
     } else {
       this.otroGastoSeleccionadoEdit = false;
       this.otroGastoDescripcionEdit = '';
+    }
+
+    if (!this.editedItem.aclaraciones) {
+      this.editedItem.aclaraciones = '';
     }
 
     this.cargarDocumentosItem(item.item);
@@ -750,6 +850,18 @@ export class EditViaticosComponent implements OnInit {
             return parseInt(matches[1]) === itemNumber;
           }
           return false;
+        });
+
+        // Inicializar estructura para aclaraciones por documento
+        if (!this.aclaracionesPorDocumento[itemNumber]) {
+          this.aclaracionesPorDocumento[itemNumber] = {};
+        }
+
+        documentosFiltrados.forEach((doc: any, index: number) => {
+          // Guardar aclaraciones existentes
+          if (doc.aclaraciones) {
+            this.aclaracionesPorDocumento[itemNumber][index] = doc.aclaraciones;
+          }
         });
 
         documentosFiltrados.sort((a: any, b: any) => {
@@ -960,6 +1072,11 @@ export class EditViaticosComponent implements OnInit {
         this.itemDocumentos[itemIndex] = [];
       }
 
+      // Inicializar aclaraciones para este item si no existe
+      if (!this.aclaracionesPorDocumento[itemIndex]) {
+        this.aclaracionesPorDocumento[itemIndex] = {};
+      }
+
       const documentosDelMismoTipo = this.itemDocumentos[itemIndex].filter(
         (doc) => doc.tipoDocumento === tipoDocumento
       );
@@ -994,6 +1111,7 @@ export class EditViaticosComponent implements OnInit {
 
         reader.onload = () => {
           const numeroSecuencial = numeroSecuencialBase + index + 1;
+          const docIndex = this.itemDocumentos[itemIndex].length;
 
           const extension = this.obtenerExtension(file.name);
 
@@ -1004,6 +1122,9 @@ export class EditViaticosComponent implements OnInit {
           );
 
           if (!documentoExistente) {
+            // Inicializar aclaración vacía para este documento
+            this.aclaracionesPorDocumento[itemIndex][docIndex] = '';
+
             this.itemDocumentos[itemIndex].push({
               name: nombreDocumento + extension,
               fileId: fileId,
@@ -1035,7 +1156,6 @@ export class EditViaticosComponent implements OnInit {
       });
 
       this.resetearSelectorTipoDocumento();
-
       this.nombreDocumentoItem = '';
       this.checkForChanges();
     }
@@ -1074,6 +1194,10 @@ export class EditViaticosComponent implements OnInit {
       this.apiService.postPO(reqEliminar).subscribe({
         next: () => {
           this.documentosCargados[itemIndex].splice(docIndex, 1);
+          // Eliminar también las aclaraciones asociadas
+          if (this.aclaracionesPorDocumento[itemIndex]) {
+            delete this.aclaracionesPorDocumento[itemIndex][docIndex];
+          }
           Swal.fire('Éxito', 'Documento eliminado correctamente', 'success');
           this.actualizarEstadoCompletado();
         },
@@ -1085,18 +1209,67 @@ export class EditViaticosComponent implements OnInit {
     } else {
       if (this.itemDocumentos[itemIndex]) {
         this.itemDocumentos[itemIndex].splice(docIndex, 1);
+        // Eliminar también las aclaraciones asociadas
+        if (this.aclaracionesPorDocumento[itemIndex]) {
+          delete this.aclaracionesPorDocumento[itemIndex][docIndex];
+        }
         this.checkForChanges();
         this.actualizarEstadoCompletado();
       }
     }
   }
 
+  actualizarAclaracionesDocumento(
+    itemIndex: number,
+    docIndex: number,
+    aclaracion: string,
+    esDocumentoCargado: boolean = false
+  ): void {
+    if (!this.aclaracionesPorDocumento[itemIndex]) {
+      this.aclaracionesPorDocumento[itemIndex] = {};
+    }
+
+    this.aclaracionesPorDocumento[itemIndex][docIndex] = aclaracion;
+
+    // Si es documento cargado, guardar en BD
+    if (esDocumentoCargado) {
+      const documento = this.documentosCargados[itemIndex][docIndex];
+      if (documento) {
+        const reqActualizar = {
+          bd: this.database,
+          action: 'update',
+          table: 'vtc_documentos',
+          opts: {
+            attributes: { aclaraciones: aclaracion },
+            where: {
+              id: documento.id,
+            },
+          },
+        };
+
+        this.apiService.postPO(reqActualizar).subscribe({
+          next: () => {
+            console.log('Aclaraciones actualizadas correctamente');
+          },
+          error: (err) => {
+            console.error('Error al actualizar aclaraciones:', err);
+          },
+        });
+      }
+    }
+
+    this.checkForChanges();
+  }
+
   editarItem(): void {
     if (!this.selectedItem) return;
+
+    this.guardarAclaracionesDocumentos();
 
     this.selectedItem.description = this.editedItem.description;
     this.selectedItem.estimatedPrice = this.editedItem.estimatedPrice;
     this.selectedItem.tipoDocumento = this.editedItem.tipoDocumento || 'Otro';
+    this.selectedItem.aclaraciones = this.editedItem.aclaraciones || '';
 
     if (this.isViatico) {
       if (
@@ -1138,6 +1311,71 @@ export class EditViaticosComponent implements OnInit {
 
     this.limpiarEdicion();
     this.checkForChanges();
+  }
+
+  private guardarAclaracionesDocumentos(): void {
+    if (!this.selectedItem) return;
+
+    const itemIndex = this.selectedItem.item;
+
+    // Guardar aclaraciones para documentos cargados
+    if (this.documentosCargados[itemIndex]) {
+      this.documentosCargados[itemIndex].forEach(
+        (doc: any, docIndex: number) => {
+          if (
+            this.aclaracionesPorDocumento[itemIndex] &&
+            this.aclaracionesPorDocumento[itemIndex][docIndex] !== undefined
+          ) {
+            const aclaracion =
+              this.aclaracionesPorDocumento[itemIndex][docIndex];
+
+            // Solo actualizar si hay cambios
+            if (doc.aclaraciones !== aclaracion) {
+              const reqActualizar = {
+                bd: this.database,
+                action: 'update',
+                table: 'vtc_documentos',
+                opts: {
+                  attributes: { aclaraciones: aclaracion },
+                  where: {
+                    id: doc.id,
+                  },
+                },
+              };
+
+              this.apiService.postPO(reqActualizar).subscribe({
+                next: () => {
+                  console.log(
+                    'Aclaraciones actualizadas correctamente para documento cargado'
+                  );
+                },
+                error: (err) => {
+                  console.error('Error al actualizar aclaraciones:', err);
+                },
+              });
+            }
+          }
+        }
+      );
+    }
+
+    // Guardar aclaraciones para documentos nuevos (en memoria)
+    if (this.itemDocumentos[itemIndex]) {
+      this.itemDocumentos[itemIndex].forEach((doc: any, docIndex: number) => {
+        if (this.aclaracionesPorDocumento[itemIndex]) {
+          const offset = this.documentosCargados[itemIndex]
+            ? this.documentosCargados[itemIndex].length
+            : 0;
+          const aclaracion =
+            this.aclaracionesPorDocumento[itemIndex][offset + docIndex];
+
+          if (aclaracion !== undefined) {
+            // Guardar en el objeto del documento en memoria
+            doc.aclaraciones = aclaracion;
+          }
+        }
+      });
+    }
   }
 
   onEditTipoProyectoChange(): void {
@@ -1208,14 +1446,20 @@ export class EditViaticosComponent implements OnInit {
     const tieneItems = this.items.length > 0 && this.items.length <= 20;
 
     if (this.isViatico) {
+      const personasCompletas =
+        this.personasSeleccionadas.length === this.numeroPersonas &&
+        this.personasSeleccionadas.every(
+          (seleccion) => seleccion && seleccion.length > 0
+        );
       const viaticoValido = !!(
         this.numeroPersonas > 0 &&
         this.numeroDias > 0 &&
-        this.viaticoPresupuesto > 0 &&
+        this.viaticoPresupuesto &&
         this.viaticoTipoProyecto &&
         this.viaticoProyectoSelected &&
         this.viaticoProyectoSelected.length > 0 &&
-        this.viaticoSolicitante
+        this.viaticoSolicitante &&
+        personasCompletas
       );
 
       return tieneFecha && tieneItems && viaticoValido;
@@ -1236,16 +1480,22 @@ export class EditViaticosComponent implements OnInit {
     );
 
     if (this.isViatico) {
+      const personasCompletas =
+        this.personasSeleccionadas.length === this.numeroPersonas &&
+        this.personasSeleccionadas.every(
+          (seleccion) => seleccion && seleccion.length > 0
+        );
       return (
         commonValid &&
         !!(
           this.numeroPersonas > 0 &&
           this.numeroDias > 0 &&
-          this.viaticoPresupuesto > 0 &&
+          this.viaticoPresupuesto &&
           this.viaticoTipoProyecto &&
           this.viaticoProyectoSelected &&
           this.viaticoProyectoSelected.length > 0 &&
-          this.viaticoSolicitante
+          this.viaticoSolicitante &&
+          personasCompletas
         ) &&
         this.verificarDocumentosPorItem()
       );
@@ -1327,6 +1577,12 @@ export class EditViaticosComponent implements OnInit {
       total: this.calcularTotal(),
       items: this.items,
       completarDespues: completarDespues,
+      personas: this.personasViatico,
+      personas_detalle: this.personasSeleccionadas.map((seleccion, index) => ({
+        indice: index + 1,
+        usuario_id: seleccion[0]?.no_nomina,
+        nombre_completo: seleccion[0]?.fullName,
+      })),
     };
 
     const reqPrincipal = {
@@ -1345,6 +1601,8 @@ export class EditViaticosComponent implements OnInit {
           proyecto: viaticoData.proyecto,
           total: viaticoData.total,
           modified_by_id: viaticoData.modified_by_id,
+          personas: JSON.stringify(viaticoData.personas),
+          personas_detalle: JSON.stringify(viaticoData.personas_detalle),
         },
         where: {
           name: viaticoData.viatico_number,
@@ -1404,6 +1662,7 @@ export class EditViaticosComponent implements OnInit {
       item_number: item.item,
       description: item.description,
       total: item.total,
+      aclaraciones: item.aclaraciones || '',
     }));
 
     const attributes: any = {};
@@ -1535,6 +1794,7 @@ export class EditViaticosComponent implements OnInit {
       project_name: item.projectName,
       estimated_price: item.estimatedPrice,
       total: item.total,
+      aclaraciones: item.aclaraciones || '',
     }));
 
     const attributes: any = {};
@@ -1938,7 +2198,7 @@ export class EditViaticosComponent implements OnInit {
           } (${this.formatearBytes(doc.size)})`
         );
 
-        await this.subirDocumentoIndividual(doc);
+        await this.subirDocumentoIndividual(doc, i);
 
         resultados.exitosos.push(doc);
         console.log(`✅ Documento ${doc.name} subido exitosamente`);
@@ -1960,7 +2220,14 @@ export class EditViaticosComponent implements OnInit {
     return resultados;
   }
 
-  private subirDocumentoIndividual(doc: any): Promise<any> {
+  itemRequiereAclaraciones(item: any): boolean {
+    if (!item || !item.description) return false;
+
+    const descripcion = item.description.toLowerCase();
+    return descripcion.includes('alimentos') || descripcion.includes('otro');
+  }
+
+  private subirDocumentoIndividual(doc: any, docIndex: number): Promise<any> {
     return new Promise((resolve, reject) => {
       const formData = new FormData();
       formData.append('file', doc.file, doc.name);
@@ -1969,6 +2236,35 @@ export class EditViaticosComponent implements OnInit {
       formData.append('tipo', 'item');
       formData.append('tipo_documento', doc.tipo_documento);
       formData.append('file_id', doc.fileId);
+
+      const itemNumber = doc.item_number;
+      if (
+        this.aclaracionesPorDocumento[itemNumber] &&
+        this.aclaracionesPorDocumento[itemNumber][docIndex] !== undefined
+      ) {
+        formData.append(
+          'aclaraciones',
+          this.aclaracionesPorDocumento[itemNumber][docIndex] || ''
+        );
+      }
+
+      // Añadir aclaraciones si el tipo de documento es Alimentos u Otro
+      const item = this.items.find((i) => i.item === doc.item_number);
+      if (item && this.itemRequiereAclaraciones(item)) {
+        const itemNumber = doc.item_number;
+        const docIndex = this.itemDocumentos[itemNumber]?.findIndex(
+          (d) => d.fileId === doc.fileId
+        );
+        if (
+          docIndex !== -1 &&
+          this.aclaracionesPorDocumento[itemNumber]?.[docIndex]
+        ) {
+          formData.append(
+            'aclaraciones',
+            this.aclaracionesPorDocumento[itemNumber][docIndex] || ''
+          );
+        }
+      }
 
       const timeout = setTimeout(() => {
         reject(new Error('Timeout: La subida tardó demasiado'));
@@ -2328,6 +2624,7 @@ export class EditViaticosComponent implements OnInit {
         const todosDocumentos = res.result || [];
 
         this.documentosCargados = {};
+        this.aclaracionesPorDocumento = {};
 
         todosDocumentos.forEach((doc: any) => {
           const itemNumber = this.extraerNumeroItemDeDocumento(doc);
@@ -2337,11 +2634,22 @@ export class EditViaticosComponent implements OnInit {
               this.documentosCargados[itemNumber] = [];
             }
 
+            if (!this.aclaracionesPorDocumento[itemNumber]) {
+              this.aclaracionesPorDocumento[itemNumber] = {};
+            }
+
             if (this.esDocumentoPrincipal(doc)) {
               return;
             }
 
+            const docIndex = this.documentosCargados[itemNumber].length;
             this.documentosCargados[itemNumber].push(doc);
+
+            // Cargar aclaraciones existentes
+            if (doc.aclaraciones) {
+              this.aclaracionesPorDocumento[itemNumber][docIndex] =
+                doc.aclaraciones;
+            }
           }
         });
 
@@ -2350,6 +2658,7 @@ export class EditViaticosComponent implements OnInit {
       error: (err) => {
         console.error('Error al cargar documentos de todos los ítems:', err);
         this.documentosCargados = {};
+        this.aclaracionesPorDocumento = {};
         this.actualizarEstadoCompletado();
       },
     });
@@ -2424,6 +2733,7 @@ export class EditViaticosComponent implements OnInit {
     this.viaticoProyectoSelected = null;
     this.originalData = null;
     this.documentosCargados = {};
+    this.aclaracionesPorDocumento = {};
     this.hasChanges = false;
   }
 
@@ -2558,5 +2868,21 @@ export class EditViaticosComponent implements OnInit {
   </body>
   </html>
   `;
+  }
+
+  getPlaceholderAclaraciones(item: any): string {
+    if (!item || !item.description) {
+      return 'Ingrese aclaraciones específicas para este documento...';
+    }
+
+    const descripcion = item.description.toLowerCase();
+
+    if (descripcion.includes('alimentos')) {
+      return 'Ingrese las iniciales de las personas que comieron (ejemplo: JOH, LMZ, JD)';
+    } else if (descripcion.includes('otro')) {
+      return 'Ingrese aclaraciones específicas para este documento...';
+    }
+
+    return 'Ingrese aclaraciones específicas para este documento...';
   }
 }

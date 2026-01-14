@@ -1135,7 +1135,7 @@ export class ValViaticosComponent implements OnInit {
         !!(
           this.numeroPersonas > 0 &&
           this.numeroDias > 0 &&
-          this.viaticoPresupuesto > 0 &&
+          this.viaticoPresupuesto &&
           this.viaticoTipoProyecto &&
           this.viaticoProyectoSelected &&
           this.viaticoProyectoSelected.length > 0 &&

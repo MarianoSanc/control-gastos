@@ -55,6 +55,9 @@ export class ViaticosComponent implements OnInit {
   isSubmitting: boolean = false;
   isLoading: boolean = false;
 
+  personasViatico: any[] = [];
+  personasSeleccionadas: any[][] = [];
+
   dropdownSettingsUsuario: IDropdownSettings = {
     singleSelection: true,
     idField: 'no_nomina',
@@ -84,6 +87,7 @@ export class ViaticosComponent implements OnInit {
     this.cargarProyectos();
     this.cargarGastosViaticos();
     this.generarNumeroViatico();
+    this.personasSeleccionadas = [];
 
     this.route.queryParams.subscribe((params: any) => {
       this.idUser = params['id'];
@@ -238,6 +242,37 @@ export class ViaticosComponent implements OnInit {
     });
   }
 
+  onNumeroPersonasChange(): void {
+    const nuevoNumero = this.numeroPersonas;
+    const actualNumero = this.personasSeleccionadas.length;
+
+    if (nuevoNumero > actualNumero) {
+      // Agregar nuevos selectores vacíos
+      for (let i = actualNumero; i < nuevoNumero; i++) {
+        this.personasSeleccionadas.push([]);
+      }
+    } else {
+      // Reducir el array
+      this.personasSeleccionadas = this.personasSeleccionadas.slice(
+        0,
+        nuevoNumero
+      );
+    }
+
+    // Actualizar el array de personas
+    this.actualizarPersonasViatico();
+  }
+
+  actualizarPersonasViatico(): void {
+    this.personasViatico = this.personasSeleccionadas
+      .filter((seleccion) => seleccion && seleccion.length > 0)
+      .map((seleccion) => seleccion[0].fullName);
+  }
+
+  onChangePersona(index: number): void {
+    this.actualizarPersonasViatico();
+  }
+
   agregarItem(event: Event): void {
     event.preventDefault();
 
@@ -373,6 +408,11 @@ export class ViaticosComponent implements OnInit {
   formValido(): boolean {
     const currentYear = new Date().getFullYear();
     const viaticoYear = parseInt(this.viaticoNumber.split('-')[1]);
+    const personasCompletas =
+      this.personasSeleccionadas.length === this.numeroPersonas &&
+      this.personasSeleccionadas.every(
+        (seleccion) => seleccion && seleccion.length > 0
+      );
 
     return !!(
       this.requiredDate &&
@@ -382,9 +422,10 @@ export class ViaticosComponent implements OnInit {
       this.viaticoSolicitante &&
       this.numeroPersonas > 0 &&
       this.numeroDias > 0 &&
-      this.viaticoPresupuesto > 0 &&
+      this.viaticoPresupuesto &&
       this.viaticoTipoProyecto &&
-      this.viaticoProyectoSelected
+      this.viaticoProyectoSelected &&
+      personasCompletas
     );
   }
 
@@ -530,6 +571,14 @@ export class ViaticosComponent implements OnInit {
         total: this.calcularTotal(),
         items: this.items,
         id: nuevoId,
+        personas: this.personasViatico,
+        personas_detalle: this.personasSeleccionadas.map(
+          (seleccion, index) => ({
+            indice: index + 1,
+            usuario_id: seleccion[0]?.no_nomina,
+            nombre_completo: seleccion[0]?.fullName,
+          })
+        ),
       };
 
       const reqPrincipal = {
@@ -551,6 +600,8 @@ export class ViaticosComponent implements OnInit {
             proyecto: viaticoData.proyecto,
             total: viaticoData.total,
             created_by_id: viaticoData.created_by_id,
+            personas: JSON.stringify(viaticoData.personas),
+            personas_detalle: JSON.stringify(viaticoData.personas_detalle),
           },
         },
       };

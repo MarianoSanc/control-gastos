@@ -6,8 +6,7 @@ import { Global } from './global';
   providedIn: 'root',
 })
 export class ApiService {
-
-  constructor(protected http: HttpClient) { }
+  constructor(protected http: HttpClient) {}
 
   getData() {
     return this.http.get(`${Global.URL}apiPO/Nuevos/getdata.php`);

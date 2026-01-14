@@ -51,8 +51,39 @@
                         type="number"
                         class="main-element form-control resaltar"
                         [(ngModel)]="numeroPersonas"
-                        min="0"
+                        (ngModelChange)="onNumeroPersonasChange()"
+                        min="1"
                       />
+                    </div>
+                  </div>
+
+                  <!-- Después del selector "Solicitado por", añade esta sección: -->
+                  <div *ngIf="numeroPersonas > 0" class="row g-3 mt-3">
+                    <div class="col-12">
+                      <h6>Seleccionar personal que asistirá:</h6>
+                    </div>
+
+                    <div
+                      *ngFor="
+                        let index of [].constructor(numeroPersonas);
+                        let i = index
+                      "
+                      class="cell col-sm-6 form-group"
+                    >
+                      <label class="control-label">
+                        <span class="label-text">Persona {{ i + 1 }}</span>
+                      </label>
+                      <div class="field">
+                        <ng-multiselect-dropdown
+                          *ngIf="dropdownSettingsUsuario && usuarios?.length"
+                          [settings]="dropdownSettingsUsuario"
+                          [data]="usuarios"
+                          [(ngModel)]="personasSeleccionadas[i]"
+                          (onSelect)="onChangePersona(i)"
+                          (onDeSelect)="onChangePersona(i)"
+                        >
+                        </ng-multiselect-dropdown>
+                      </div>
                     </div>
                   </div>
                   <div class="cell col-sm-2 form-group">
