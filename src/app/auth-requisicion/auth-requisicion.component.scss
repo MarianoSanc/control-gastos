@@ -1,0 +1,40 @@
+@import "../val-requisicion/val-requisicion.component.scss";
+
+.no-hover {
+  &:hover {
+    cursor: default !important;
+    background-color: inherit !important;
+    color: inherit !important;
+
+    td {
+      background-color: inherit !important;
+      color: inherit !important;
+    }
+  }
+}
+
+.btn-success {
+  background-color: #198754;
+  border-color: #198754;
+
+  &:hover:not(:disabled) {
+    background-color: #157347;
+    border-color: #146c43;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.badge.bg-info {
+  background-color: #0dcaf0 !important;
+}
+
+// Asegurar que los inputs deshabilitados tengan estilo adecuado
+input:disabled,
+textarea:disabled {
+  background-color: #e9ecef !important;
+  cursor: not-allowed !important;
+}

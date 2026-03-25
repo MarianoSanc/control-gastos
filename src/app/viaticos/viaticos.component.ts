@@ -29,6 +29,9 @@ export class ViaticosComponent implements OnInit {
   viaticoTipoProyecto: string = '';
   viaticoProyectoSelected: any = null;
 
+  // Saldo actual del usuario seleccionado
+  saldoActualUsuario: number = 0;
+
   // Items del viático
   items: any[] = [];
   description: string = '';
@@ -79,7 +82,7 @@ export class ViaticosComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private apiService: ApiService,
-    private http: HttpClient
+    private http: HttpClient,
   ) {}
 
   ngOnInit(): void {
@@ -129,14 +132,61 @@ export class ViaticosComponent implements OnInit {
     });
   }
 
+  // --- Nuevo método para obtener saldo actual del usuario ---
+  private cargarSaldoActualUsuario(usuarioId: string): void {
+    const req = {
+      bd: this.database,
+      action: 'get',
+      table: 'viaticos_saldo',
+      opts: {
+        where: {
+          usuario_id: usuarioId,
+          deleted: 0,
+        },
+        order: { fecha: 'ASC' },
+      },
+    };
+
+    this.apiService.postPO(req).subscribe({
+      next: (res: any) => {
+        const movimientos = res.result || [];
+        const anioActual = new Date().getFullYear();
+        let saldo = 30000; // saldo inicial por año
+
+        // Filtrar movimientos del año actual y calcular saldo acumulado
+        const movimientosAnioActual = movimientos.filter((m: any) => {
+          const fecha = new Date(m.fecha);
+          return fecha.getFullYear() === anioActual;
+        });
+
+        for (const mov of movimientosAnioActual) {
+          saldo += (mov.monto_deposito || 0) - (mov.monto_retiro || 0);
+        }
+
+        this.saldoActualUsuario = saldo;
+        this.viaticoPresupuesto = saldo;
+        this.redondearSaldoInicial();
+      },
+      error: (err) => {
+        console.error('Error al cargar saldo del usuario:', err);
+        this.saldoActualUsuario = 30000; // valor por defecto en caso de error
+      },
+    });
+  }
+
+  // Modificado: ahora carga el saldo al seleccionar solicitante
   onChangeViaticoSolicitante(): void {
     if (
       this.viaticoSolicitanteSelected &&
       this.viaticoSolicitanteSelected.length > 0
     ) {
-      this.viaticoSolicitante = this.viaticoSolicitanteSelected[0].fullName;
+      const usuario = this.viaticoSolicitanteSelected[0];
+      this.viaticoSolicitante = usuario.fullName;
+      this.cargarSaldoActualUsuario(usuario.no_nomina);
     } else {
       this.viaticoSolicitante = '';
+      this.saldoActualUsuario = 0;
+      this.viaticoPresupuesto = 0;
     }
   }
 
@@ -255,7 +305,7 @@ export class ViaticosComponent implements OnInit {
       // Reducir el array
       this.personasSeleccionadas = this.personasSeleccionadas.slice(
         0,
-        nuevoNumero
+        nuevoNumero,
       );
     }
 
@@ -280,7 +330,7 @@ export class ViaticosComponent implements OnInit {
       Swal.fire(
         'Límite alcanzado',
         'No se pueden agregar más de 20 items',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -289,7 +339,7 @@ export class ViaticosComponent implements OnInit {
       Swal.fire(
         'Atención',
         'Por favor ingrese la descripción del gasto',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -324,7 +374,7 @@ export class ViaticosComponent implements OnInit {
       Swal.fire(
         'Atención',
         'Por favor ingrese la descripción del gasto',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -411,7 +461,7 @@ export class ViaticosComponent implements OnInit {
     const personasCompletas =
       this.personasSeleccionadas.length === this.numeroPersonas &&
       this.personasSeleccionadas.every(
-        (seleccion) => seleccion && seleccion.length > 0
+        (seleccion) => seleccion && seleccion.length > 0,
       );
 
     return !!(
@@ -423,6 +473,7 @@ export class ViaticosComponent implements OnInit {
       this.numeroPersonas > 0 &&
       this.numeroDias > 0 &&
       this.viaticoPresupuesto &&
+      this.viaticoPresupuesto <= this.saldoActualUsuario && // Validar que no exceda el saldo disponible
       this.viaticoTipoProyecto &&
       this.viaticoProyectoSelected &&
       personasCompletas
@@ -577,7 +628,7 @@ export class ViaticosComponent implements OnInit {
             indice: index + 1,
             usuario_id: seleccion[0]?.no_nomina,
             nombre_completo: seleccion[0]?.fullName,
-          })
+          }),
         ),
       };
 
@@ -654,7 +705,7 @@ export class ViaticosComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron guardar los items del viático',
-          'error'
+          'error',
         );
       },
     });
@@ -664,7 +715,7 @@ export class ViaticosComponent implements OnInit {
     Swal.fire(
       '¡Enviado!',
       'El viático ha sido enviado correctamente.',
-      'success'
+      'success',
     ).then(() => {
       window.location.reload();
     });
@@ -684,5 +735,12 @@ export class ViaticosComponent implements OnInit {
     this.numeroPersonas = 0;
     this.viaticoSolicitante = '';
     this.viaticoSolicitanteSelected = [];
+    this.saldoActualUsuario = 0;
   }
+
+  redondearSaldoInicial(): void {
+  if (this.viaticoPresupuesto) {
+    this.viaticoPresupuesto = Math.round(this.viaticoPresupuesto * 100) / 100;
+  }
+}
 }

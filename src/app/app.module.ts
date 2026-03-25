@@ -20,6 +20,7 @@ import { ValRequisicionComponent } from './val-requisicion/val-requisicion.compo
 import { ViaticosComponent } from './viaticos/viaticos.component';
 import { EditViaticosComponent } from './edit-viaticos/edit-viaticos.component';
 import { ValViaticosComponent } from './val-viaticos/val-viaticos.component';
+import { AuthRequisicionComponent } from './auth-requisicion/auth-requisicion.component';
 
 @NgModule({
   declarations: [
@@ -31,6 +32,7 @@ import { ValViaticosComponent } from './val-viaticos/val-viaticos.component';
     ViaticosComponent,
     EditViaticosComponent,
     ValViaticosComponent,
+    AuthRequisicionComponent,
   ],
   imports: [
     BrowserModule,

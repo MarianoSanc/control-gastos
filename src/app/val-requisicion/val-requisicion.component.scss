@@ -293,6 +293,49 @@ option {
   }
 }
 
+// Estilos para el botón de guardar observaciones
+.btn-outline-primary {
+  border-width: 1px;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background-color: #0d6efd;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    background-color: #0a58ca;
+    border-color: #0a53be;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: transparent;
+      color: #0d6efd;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+}
+
+// Estilo para el contenedor de observaciones
+.observaciones-container {
+  position: relative;
+
+  .guardar-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
+  }
+}
+
 // Estilos responsivos adicionales
 @media (max-width: 576px) {
   .btn-enviar {
@@ -307,6 +350,438 @@ option {
 
     .doc-name {
       max-width: 100% !important;
+    }
+  }
+
+  // Ajustes para botones pequeños en móviles
+  .btn-sm {
+    padding: 0.15rem 0.3rem;
+    font-size: 0.7rem;
+  }
+
+  // Mejorar espaciado en formularios móviles
+  .form-group {
+    margin-bottom: 0.75rem;
+  }
+}
+
+// Estilos para el área de texto de observaciones
+textarea.form-control {
+  resize: vertical;
+  min-height: 100px;
+
+  &:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  }
+}
+
+// Animación para el estado de guardando
+@keyframes pulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.guardando {
+  animation: pulse 1.5s infinite;
+}
+
+// Estilos para los iconos de estado
+.bi-hourglass-split {
+  animation: spin 1.5s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Mejoras para los modales en dispositivos pequeños
+@media (max-width: 768px) {
+  .modal-dialog {
+    margin: 0.5rem;
+
+    &.modal-lg {
+      max-width: calc(100% - 1rem);
+    }
+  }
+
+  .modal-body {
+    padding: 1rem;
+  }
+}
+
+// Estilos para los badges de documentos
+.badge {
+  font-size: 0.7em;
+  font-weight: 500;
+  padding: 0.25em 0.5em;
+
+  &.bg-success {
+    background-color: #198754 !important;
+  }
+
+  &.bg-secondary {
+    background-color: #6c757d !important;
+  }
+}
+
+// Mejoras para la tabla en móviles
+@media (max-width: 768px) {
+  .minimalistBlack {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+
+    thead,
+    tbody,
+    tfoot,
+    tr,
+    td,
+    th {
+      display: block;
+    }
+
+    thead tr {
+      position: absolute;
+      top: -9999px;
+      left: -9999px;
+    }
+
+    tr {
+      border: 1px solid #ccc;
+      margin-bottom: 0.5rem;
+    }
+
+    td {
+      border: none;
+      border-bottom: 1px solid #eee;
+      position: relative;
+      padding-left: 50%;
+      text-align: right;
+      white-space: normal;
+
+      &:before {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        width: 45%;
+        padding-right: 10px;
+        white-space: nowrap;
+        text-align: left;
+        font-weight: bold;
+        content: attr(data-label);
+      }
+    }
+  }
+}
+
+// Estilos para mensajes de validación
+.text-danger {
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+
+  .bi {
+    margin-right: 0.25rem;
+  }
+}
+
+// Estilos para el contenedor de alertas
+.alert-info {
+  background-color: #e7f1ff;
+  border-color: #b6d4fe;
+  color: #084298;
+
+  .bi-info-circle {
+    color: #0d6efd;
+  }
+}
+
+.alert-warning {
+  background-color: #fff3cd;
+  border-color: #ffecb5;
+  color: #664d03;
+}
+
+.alert-success {
+  background-color: #d1e7dd;
+  border-color: #badbcc;
+  color: #0f5132;
+}
+
+// Estilos para los botones de acción en la tabla
+.btn-outline-secondary {
+  border-color: #dee2e6;
+  color: #6c757d;
+
+  &:hover {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: white;
+  }
+}
+
+.btn-outline-danger {
+  border-color: #dc3545;
+  color: #dc3545;
+
+  &:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+  }
+}
+
+.btn-outline-warning {
+  border-color: #ffc107;
+  color: #ffc107;
+
+  &:hover {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: #212529;
+  }
+}
+
+// Estilos para los dropdowns
+.ng-multiselect-dropdown {
+  .multiselect-dropdown {
+    .dropdown-btn {
+      border: 1px solid #ced4da;
+      border-radius: 0.375rem;
+
+      &:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+      }
+    }
+  }
+}
+
+// Estilos para los cards en los modales
+.card {
+  border: 1px solid rgba(0, 0, 0, 0.125);
+  border-radius: 0.375rem;
+
+  .card-header {
+    background-color: rgba(0, 0, 0, 0.03);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    padding: 0.75rem 1.25rem;
+  }
+
+  .card-body {
+    padding: 1.25rem;
+  }
+}
+
+// Estilos para los formularios en modales
+.modal-body {
+  .form-label {
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control,
+  .form-select {
+    &:focus {
+      border-color: #86b7fe;
+      box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+  }
+}
+
+// Estilos para los checkboxes y radios
+.form-check {
+  margin-bottom: 0.5rem;
+
+  .form-check-input {
+    &:focus {
+      border-color: #86b7fe;
+      box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+
+    &:checked {
+      background-color: #0d6efd;
+      border-color: #0d6efd;
+    }
+  }
+
+  .form-check-label {
+    margin-left: 0.25rem;
+  }
+}
+
+// Estilos para los grupos de entrada
+.input-group {
+  .input-group-text {
+    background-color: #e9ecef;
+    border-color: #ced4da;
+    color: #495057;
+  }
+
+  .form-control:focus {
+    z-index: 3;
+  }
+}
+
+// Estilos para los tooltips
+.tooltip {
+  font-size: 0.875rem;
+}
+
+// Estilos para los spinners
+ngx-spinner {
+  .overlay {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+// Estilos para los botones deshabilitados
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+// Estilos para el contenedor principal
+.content {
+  min-height: calc(100vh - 200px);
+}
+
+// Estilos para los títulos
+h2 {
+  color: #212529;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+h5 {
+  color: #495057;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+// Estilos para las etiquetas
+.control-label {
+  font-weight: 500;
+  color: #495057;
+
+  .label-text {
+    display: inline-block;
+    margin-bottom: 0.25rem;
+  }
+}
+
+// Estilos para los mensajes de ayuda
+.text-muted {
+  color: #6c757d !important;
+}
+
+small {
+  font-size: 0.875em;
+}
+
+// Estilos para el separador de secciones
+.border-top {
+  border-top: 1px solid #dee2e6 !important;
+}
+
+// Estilos para los contenedores flex
+.d-flex {
+  &.justify-content-end {
+    .btn-group {
+      gap: 0.5rem;
+    }
+  }
+}
+
+// Estilos para los botones de grupo
+.btn-group {
+  .btn {
+    border-radius: 0.375rem;
+  }
+}
+
+// Estilos para los contenedores de documentos
+.d-flex.flex-wrap {
+  gap: 0.5rem;
+}
+
+// Estilos para los modales de confirmación
+.swal2-popup {
+  font-size: 1rem;
+
+  .swal2-title {
+    font-size: 1.5rem;
+  }
+
+  .swal2-html-container {
+    font-size: 1rem;
+  }
+}
+
+// Estilos para mejorar la accesibilidad
+a:focus,
+button:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+// Estilos para los estados de validación
+.is-invalid {
+  border-color: #dc3545 !important;
+
+  &:focus {
+    box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25) !important;
+  }
+}
+
+.is-valid {
+  border-color: #198754 !important;
+
+  &:focus {
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25) !important;
+  }
+}
+
+// Estilos para la paginación (si se implementa)
+.pagination {
+  .page-item {
+    .page-link {
+      color: #0d6efd;
+      border-color: #dee2e6;
+
+      &:hover {
+        background-color: #e9ecef;
+        border-color: #dee2e6;
+      }
+
+      &:focus {
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+      }
+    }
+
+    &.active {
+      .page-link {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+      }
     }
   }
 }

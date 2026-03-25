@@ -288,7 +288,9 @@
                 <div class="row mt-4">
                   <div class="cell form-group">
                     <label class="control-label">
-                      <span class="label-text">Observaciones</span>
+                      <span class="label-text"
+                        >Observaciones <span style="color: red">*</span></span
+                      >
                     </label>
                     <div class="field">
                       <textarea
@@ -299,12 +301,13 @@
                         style="white-space: pre-wrap"
                         placeholder="Justifique o agregue notas sobre los ítems solicitados..."
                         (change)="checkForChanges()"
+                        required
                       ></textarea>
                       <div class="text-muted mt-2" style="font-size: 0.85em">
                         <i class="bi bi-info-circle me-1"></i>
-                        Este campo es opcional. Úselo para justificar cambios,
-                        aclarar detalles o agregar notas sobre lo solicitado. No
-                        es obligatorio para completar la requisición.
+                        Este campo es obligatorio. Úselo para justificar
+                        cambios, aclarar detalles o agregar notas sobre lo
+                        solicitado.
                       </div>
                     </div>
                   </div>
@@ -342,8 +345,8 @@
                             ? 'Complete todos los requisitos del viático para habilitar'
                             : 'Complete todos los requisitos de la requisición para habilitar'
                           : isViatico
-                          ? 'Completar viático y enviar correo de validación'
-                          : 'Completar requisición y enviar correo de autorización'
+                            ? 'Completar viático y enviar correo de validación'
+                            : 'Completar requisición y enviar correo de autorización'
                       }}"
                     >
                       <i class="bi bi-check-circle me-2"></i>

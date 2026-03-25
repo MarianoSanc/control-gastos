@@ -92,17 +92,18 @@ export class EditRequisicionComponent implements OnInit {
   constructor(
     private apiService: ApiService,
     private http: HttpClient,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
     this.cargarProyectos();
     this.cargarUsuarios();
     this.cargarGastosViaticos();
-    this.cargarRequisicionesDisponibles();
 
     this.route.queryParams.subscribe((params: any) => {
       this.idUser = params['id'];
+
+      this.cargarRequisicionesDisponibles();
     });
   }
 
@@ -113,16 +114,21 @@ export class EditRequisicionComponent implements OnInit {
   }
 
   private cargarRequisicionesDisponibles(): void {
+    const whereConditions: any = {
+      validated: 0,
+      finalizado: 0,
+    };
+
+    if (this.idUser !== '683dd82ec9cc4f102') {
+      whereConditions.created_by_id = this.idUser;
+    }
+
     const req = {
       bd: this.database,
       action: 'get',
       table: 'requisition',
       opts: {
-        where: {
-          validated: 0,
-          finalizado: 0,
-          created_by_id: this.idUser,
-        },
+        where: whereConditions,
       },
     };
 
@@ -209,7 +215,7 @@ export class EditRequisicionComponent implements OnInit {
       this.viaticoSolicitante = this.selectedRequisicion.solicitadopor || '';
 
       this.viaticoSolicitanteSelected = this.usuarios.filter(
-        (u) => u.fullName === this.selectedRequisicion.solicitadopor
+        (u) => u.fullName === this.selectedRequisicion.solicitadopor,
       );
 
       if (this.viaticoTipoProyecto) {
@@ -243,17 +249,17 @@ export class EditRequisicionComponent implements OnInit {
     switch (this.viaticoTipoProyecto) {
       case 'PH':
         this.viaticoProyectoSelected = this.proyectosPH.filter(
-          (p) => (p.name || p.nombre) === proyectoName
+          (p) => (p.name || p.nombre) === proyectoName,
         );
         break;
       case 'PC':
         this.viaticoProyectoSelected = this.proyectosPC.filter(
-          (p) => (p.name || p.nombre) === proyectoName
+          (p) => (p.name || p.nombre) === proyectoName,
         );
         break;
       case 'PO':
         this.viaticoProyectoSelected = this.proyectosPO.filter(
-          (p) => (p.name || p.nombre) === proyectoName
+          (p) => (p.name || p.nombre) === proyectoName,
         );
         break;
       default:
@@ -466,7 +472,7 @@ export class EditRequisicionComponent implements OnInit {
       Swal.fire(
         'Advertencia',
         'No se pueden agregar más de 20 ítems',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -476,7 +482,7 @@ export class EditRequisicionComponent implements OnInit {
         Swal.fire(
           'Atención',
           'Por favor ingrese la descripción del gasto',
-          'warning'
+          'warning',
         );
         return;
       }
@@ -589,7 +595,7 @@ export class EditRequisicionComponent implements OnInit {
     }
 
     this.itemRequesterSelected = this.usuarios.filter(
-      (u) => u.fullName === item.requester
+      (u) => u.fullName === item.requester,
     );
 
     this.itemProyectoPHSeleccionado = null;
@@ -601,17 +607,17 @@ export class EditRequisicionComponent implements OnInit {
     switch (item.tipoProyecto) {
       case 'PH':
         this.itemProyectoPHSeleccionado = this.proyectosPH.filter(
-          (p) => p.name === item.projectName || p.nombre === item.projectName
+          (p) => p.name === item.projectName || p.nombre === item.projectName,
         );
         break;
       case 'PC':
         this.itemProyectoPCSeleccionado = this.proyectosPC.filter(
-          (p) => p.name === item.projectName || p.nombre === item.projectName
+          (p) => p.name === item.projectName || p.nombre === item.projectName,
         );
         break;
       case 'PO':
         this.itemProyectoPOSeleccionado = this.proyectosPO.filter(
-          (p) => p.name === item.projectName || p.nombre === item.projectName
+          (p) => p.name === item.projectName || p.nombre === item.projectName,
         );
         break;
     }
@@ -631,7 +637,7 @@ export class EditRequisicionComponent implements OnInit {
         Swal.fire(
           'Atención',
           'Por favor ingrese la descripción del gasto',
-          'warning'
+          'warning',
         );
         return;
       }
@@ -727,7 +733,9 @@ export class EditRequisicionComponent implements OnInit {
     const commonValid = !!(
       this.requiredDate &&
       this.items.length > 0 &&
-      this.items.length <= 20
+      this.items.length <= 20 &&
+      this.observaciones &&
+      this.observaciones.trim() !== ''
     );
 
     if (this.isViatico) {
@@ -860,7 +868,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private actualizarItemsViatico(
     viaticoData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const reqDeleteItems = {
       bd: this.database,
@@ -884,7 +892,7 @@ export class EditRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron actualizar los items de la bitácora',
-          'error'
+          'error',
         );
       },
     });
@@ -892,7 +900,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private crearItemsViatico(
     viaticoData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const itemsData = viaticoData.items.map((item: any) => ({
       requisicion_id: viaticoData.viatico_number,
@@ -931,7 +939,7 @@ export class EditRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron guardar los items de la bitácora',
-          'error'
+          'error',
         );
       },
     });
@@ -979,7 +987,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private actualizarItems(
     requisicionData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const reqDeleteItems = {
       bd: this.database,
@@ -1007,7 +1015,7 @@ export class EditRequisicionComponent implements OnInit {
 
   private crearItems(
     requisicionData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const itemsData = requisicionData.items.map((item: any) => ({
       requisicion_id: requisicionData.requisition_number,
@@ -1057,7 +1065,7 @@ export class EditRequisicionComponent implements OnInit {
     Swal.fire(
       '¡Guardado!',
       'Los cambios se han guardado correctamente.',
-      'success'
+      'success',
     );
     this.checkForChanges();
     this.recargarPagina();
@@ -1245,7 +1253,7 @@ export class EditRequisicionComponent implements OnInit {
           '¡Completado!',
           (this.isViatico ? 'Viático' : 'Requisición') +
             ' marcado como completado correctamente.',
-          'success'
+          'success',
         );
 
         this.cargarRequisicionesDisponibles();
@@ -1260,45 +1268,67 @@ export class EditRequisicionComponent implements OnInit {
   }
 
   private enviarCorreoAutorizacion(): void {
-    const cuerpoCorreo = this.generarCuerpoCorreoAutorizacion();
+    // Lista de destinatarios con sus respectivos IDs
+    const destinatarios = [
+      {
+        email: 'fmartinez@hvtest.com.mx',
+        name: 'Fabiola Martinez Reyes',
+        id: '655552ca6bb9b4c0b',
+      },
+      {
+        email: 'iesquivel@hvtest.com.mx',
+        name: 'Itzel Esquivel',
+        id: '65e8ff88e7e09826d',
+      },
+      {
+        email: 'rjimenez@hvtest.com.mx',
+        name: 'Rubén Eduardo Jiménez Serna',
+        id: '695ec5a682b1f8b4f',
+      },
+    ];
 
-    const mailData = {
-      from: 'notificacion_sistemas@hvtest.com.mx',
-      name: 'HV Notificación de Requisición',
-      subject: `Requisición ${this.requisitionNumber} lista para autorizar`,
-      body: cuerpoCorreo,
-      correos: [
-        {
-          email: 'iesquivel@hvtest.com.mx',
-          name: 'Itzel Esquivel',
-        },
-        {
-          email: 'fmartinez@hvtest.com.mx',
-          name: 'Fabiola Martinez Reyes',
-        },
-      ],
-    };
+    // Enviar correo a cada destinatario con su enlace personalizado
+    destinatarios.forEach((destinatario) => {
+      const cuerpoCorreo = this.generarCuerpoCorreoAutorizacion(
+        destinatario.id,
+      );
 
-    console.log('Enviando correo de requisición completada:', mailData);
+      const mailData = {
+        from: 'notificacion_sistemas@hvtest.com.mx',
+        name: 'HV Notificación de Requisición',
+        subject: `Requisición ${this.requisitionNumber} lista para autorizar`,
+        body: cuerpoCorreo,
+        correos: [
+          {
+            email: destinatario.email,
+            name: destinatario.name,
+          },
+        ],
+      };
 
-    this.http
-      .post(Global.URLRequisicion + 'mailAutorizar.php', mailData)
-      .subscribe({
-        next: (response: any) => {
-          console.log('Correo de requisición completada enviado exitosamente');
-        },
-        error: (err) => {
-          console.error(
-            'Error al enviar correo de requisición completada:',
-            err
-          );
-        },
-      });
+      console.log(
+        `Enviando correo de requisición completada a ${destinatario.email} con ID: ${destinatario.id}`,
+        mailData,
+      );
+
+      this.http
+        .post(Global.URLRequisicion + 'mailAutorizar.php', mailData)
+        .subscribe({
+          next: (response: any) => {
+            console.log(`Correo enviado exitosamente a ${destinatario.email}`);
+          },
+          error: (err) => {
+            console.error(
+              `Error al enviar correo a ${destinatario.email}:`,
+              err,
+            );
+          },
+        });
+    });
   }
 
-  private generarCuerpoCorreoAutorizacion(): string {
-    const idCRM = this.viaticoSolicitanteSelected[0]?.id_crm || '';
-    const enlaceEdicion = `http://192.168.1.200:81/CRM/#Requisition`;
+  private generarCuerpoCorreoAutorizacion(userId: string): string {
+    const enlaceEdicion = `http://192.168.1.200:81/control-gastos/val-requisicion?id=${userId}`;
 
     return `
 <!DOCTYPE html>
@@ -1359,14 +1389,12 @@ export class EditRequisicionComponent implements OnInit {
     <div class="container">
         <div class="header">
             <h2>✅ Requisición Lista para Validar</h2>
-            <p>Se ha completado una requisición que está lista para su validacion.</p>
+            <p>Se ha completado una requisición que está lista para su validación.</p>
         </div>
         
         <div class="info-section">
             <h4>Información de la Requisición:</h4>
-            <p><strong>Número de Requisición:</strong> ${
-              this.requisitionNumber
-            }</p>
+            <p><strong>Número de Requisición:</strong> ${this.requisitionNumber}</p>
             <p><strong>Nombre:</strong> ${this.requisitionName}</p>
             <p><strong>Fecha requerida:</strong> ${this.requiredDate}</p>
             <p><strong>Total:</strong> ${this.calcularTotal().toLocaleString(
@@ -1374,12 +1402,10 @@ export class EditRequisicionComponent implements OnInit {
               {
                 style: 'currency',
                 currency: 'MXN',
-              }
+              },
             )}</p>
             <p><strong>Número de ítems:</strong> ${this.items.length}</p>
-            <p><strong>Observaciones:</strong> ${
-              this.observaciones || 'Ninguna'
-            }</p>
+            <p><strong>Observaciones:</strong> ${this.observaciones || 'Ninguna'}</p>
         </div>
         
         <p>La requisición ha sido completada por el solicitante y está lista para ser validada.</p>

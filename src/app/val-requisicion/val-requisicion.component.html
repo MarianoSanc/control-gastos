@@ -53,6 +53,63 @@
                   </div>
                 </div>
 
+                <div class="row g-3 mt-2">
+                  <div class="cell col-sm-6 form-group">
+                    <label class="control-label"
+                      >Estado de la requisición</label
+                    >
+                    <select
+                      class="form-control"
+                      [(ngModel)]="stage"
+                      [disabled]="
+                        !selectedRequisicion ||
+                        selectedRequisicion?.validated === 1
+                      "
+                    >
+                      <option value="">Seleccione...</option>
+                      <option value="Stand By">En espera</option>
+                      <option value="Process">Proceso</option>
+                      <option value="Acquired">Adquirido</option>
+                      <option value="Finalized">Finalizado</option>
+                      <option value="Cancelled">Cancelado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                  <div class="cell col-sm-6 form-group">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="esFijoCheck"
+                        [(ngModel)]="esFijo"
+                        (change)="onTipoCambio()"
+                        [disabled]="!selectedRequisicion"
+                      />
+                      <label class="form-check-label" for="esFijoCheck">
+                        Fijo
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="cell col-sm-6 form-group">
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="esVariableCheck"
+                        [(ngModel)]="esVariable"
+                        (change)="onTipoCambio()"
+                        [disabled]="!selectedRequisicion"
+                      />
+                      <label class="form-check-label" for="esVariableCheck">
+                        Variable
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Alerta informativa para modo validación -->
                 <div class="alert alert-info mt-3 small">
                   <i class="bi bi-info-circle me-2"></i>
@@ -192,13 +249,19 @@
                     data-bs-target="#modalAgregar"
                     (click)="limpiarFormItem()"
                     [disabled]="
-                      items.length >= 20 || selectedRequisicion?.validated === 1
+                      items.length >= 20 ||
+                      selectedRequisicion?.validated === 1 ||
+                      autorizadorGuardado ||
+                      autorizacionEnProceso
                     "
                   >
                     <i class="bi bi-plus-circle me-2"></i>Agregar Item
                     <span *ngIf="items.length >= 20"> (Límite alcanzado)</span>
                     <span *ngIf="selectedRequisicion?.validated === 1">
                       (Requisición ya validada)</span
+                    >
+                    <span *ngIf="autorizadorGuardado">
+                      (Autorización registrada)</span
                     >
                   </button>
                 </div>
@@ -211,10 +274,15 @@
                         >Autorizado por <span style="color: red">*</span></span
                       >
                     </label>
+
                     <div class="field">
                       <select
                         class="main-element form-control resaltar"
-                        [(ngModel)]="approvedBy"
+                        [ngModel]="approvedBy"
+                        (ngModelChange)="onAutorizadoChange($event)"
+                        [disabled]="
+                          autorizadorGuardado || autorizacionEnProceso
+                        "
                         required
                       >
                         <option value="">Seleccione...</option>
@@ -226,6 +294,9 @@
                         </option>
                         <option value="Jose Daniel Ortiz Guardian">
                           JOSE DANIEL ORTIZ GUARDIAN
+                        </option>
+                        <option value="Juan Salvador Perez Carmona">
+                          JUAN SALVADOR PEREZ CARMONA
                         </option>
                       </select>
                     </div>
@@ -243,11 +314,22 @@
                         type="date"
                         class="main-element form-control resaltar"
                         [(ngModel)]="approvedData"
+                        [disabled]="
+                          autorizadorGuardado || autorizacionEnProceso
+                        "
                       />
                     </div>
                   </div>
+                  <div
+                    *ngIf="autorizacionEnProceso"
+                    class="alert alert-warning mt-2"
+                  >
+                    <i class="bi bi-hourglass-split me-2"></i>
+                    <strong>Autorización en proceso:</strong> Esta requisición
+                    tiene una solicitud de autorización pendiente. No se puede
+                    modificar el autorizador.
+                  </div>
                 </div>
-
                 <!-- Campos específicos para requisición -->
                 <div class="row g-3">
                   <div class="cell col-sm-6 form-group">
@@ -269,6 +351,9 @@
                         </option>
                         <option value="Itzel Paola Esquivel Morales">
                           ITZEL PAOLA ESQUIVEL MORALES
+                        </option>
+                        <option value="Ruben Eduardo Jimenez Serna">
+                          RUBÉN EDUARDO JIMÉNEZ SERNA
                         </option>
                       </select>
                     </div>
@@ -293,9 +378,33 @@
                   <!-- Observaciones -->
                   <div class="row mt-4">
                     <div class="cell form-group">
-                      <label class="control-label">
-                        <span class="label-text">Observaciones</span>
-                      </label>
+                      <div
+                        class="d-flex justify-content-between align-items-center mb-2"
+                      >
+                        <label class="control-label mb-0">
+                          <span class="label-text">Observaciones</span>
+                        </label>
+                        <!-- <button
+                          type="button"
+                          class="btn btn-sm btn-outline-primary"
+                          (click)="guardarObservaciones()"
+                          [disabled]="
+                            !selectedRequisicion || guardandoObservaciones
+                          "
+                          title="Guardar cambios en observaciones"
+                        >
+                          <i
+                            class="bi"
+                            [class.bi-save]="!guardandoObservaciones"
+                            [class.bi-hourglass-split]="guardandoObservaciones"
+                          ></i>
+                          {{
+                            guardandoObservaciones
+                              ? " Guardando..."
+                              : " Guardar"
+                          }}
+                        </button> -->
+                      </div>
                       <div class="field">
                         <textarea
                           class="main-element form-control resaltar"
@@ -303,6 +412,7 @@
                           name="observaciones"
                           rows="5"
                           style="white-space: pre-wrap"
+                          placeholder="Ingrese observaciones sobre la validación de la requisición..."
                         ></textarea>
                       </div>
                     </div>
@@ -320,6 +430,17 @@
                       title="Generar documento Word de la requisición validada"
                     >
                       <i class="bi bi-file-earmark-word me-2"></i>Generar Word
+                    </button>
+
+                    <button
+                      (click)="guardarEdicion()"
+                      class="btn btn-outline-primary btn-enviar"
+                      [disabled]="
+                        !selectedRequisicion ||
+                        selectedRequisicion?.validated === 1
+                      "
+                    >
+                      <i class="bi bi-pencil-square me-2"></i>Editar
                     </button>
 
                     <button
@@ -588,20 +709,34 @@
 
             <!-- Selector de tipo de documento - OPCIONAL -->
             <div class="mb-3">
-              <label class="form-label"> Tipo de Documento </label>
+              <label class="form-label">
+                Tipo de Documento <span style="color: red">*</span>
+              </label>
               <select
                 class="form-control"
                 [(ngModel)]="editedItem.tipoDocumento"
                 name="tipoDocumento"
                 (change)="onTipoDocumentoChange()"
+                required
+                #tipoDocSelect="ngModel"
+                [class.is-invalid]="
+                  tipoDocSelect.invalid &&
+                  (tipoDocSelect.dirty || tipoDocSelect.touched)
+                "
               >
                 <option value="">Seleccione...</option>
                 <option value="Factura">Factura</option>
                 <option value="Otro">Otro</option>
               </select>
-              <div class="text-info mt-1" style="font-size: 0.9em">
-                <i class="bi bi-info-circle me-1"></i>Opcional: Seleccione el
-                tipo de documento para mejor organización
+              <div
+                *ngIf="
+                  tipoDocSelect.invalid &&
+                  (tipoDocSelect.dirty || tipoDocSelect.touched)
+                "
+                class="text-danger mt-1 small"
+              >
+                <i class="bi bi-exclamation-circle me-1"></i>Debe seleccionar un
+                tipo de documento para cargar archivos
               </div>
             </div>
 
@@ -733,7 +868,9 @@
 
             <!-- Selector de nuevos documentos -->
             <div class="mb-3">
-              <label class="form-label">Nuevos Documentos</label>
+              <label class="form-label"
+                >Nuevos Documentos <span style="color: red">*</span></label
+              >
               <div class="input-group">
                 <input
                   type="file"
@@ -743,16 +880,24 @@
                   accept=".pdf,.jpg,.jpeg,.png"
                   multiple
                   #fileInput
+                  [disabled]="!editedItem.tipoDocumento"
                 />
               </div>
 
-              <!-- Mensaje informativo -->
+              <!-- Mensaje informativo modificado -->
               <div class="text-info mt-2" style="font-size: 0.95em">
                 <i class="bi bi-info-circle me-1"></i>
-                Los archivos se adjuntarán automáticamente al seleccionarlos
+                <span
+                  *ngIf="!editedItem.tipoDocumento; else archivosHabilitados"
+                >
+                  <strong>Primero seleccione el tipo de documento</strong> para
+                  habilitar la carga de archivos
+                </span>
+                <ng-template #archivosHabilitados>
+                  Los archivos se adjuntarán automáticamente al seleccionarlos
+                </ng-template>
               </div>
             </div>
-
             <div class="modal-footer">
               <button
                 type="button"

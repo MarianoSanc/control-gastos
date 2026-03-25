@@ -50,6 +50,7 @@ export class ValRequisicionComponent implements OnInit {
   estimatedPrice: number = 0;
   itemRequester: string = '';
   itemProject: string = '';
+  stage: string = '';
 
   proyectosPH: any[] = [];
   proyectosPC: any[] = [];
@@ -108,6 +109,38 @@ export class ValRequisicionComponent implements OnInit {
   // NUEVA VARIABLE PARA CONTROL DE GUARDADO
   guardandoItem: boolean = false;
 
+  tipoDocumentoSeleccionado: boolean = false;
+
+  guardandoObservaciones: boolean = false;
+
+  cargaInicial: boolean = true;
+
+  autorizadorGuardado: boolean = false;
+
+  esFijo: boolean = false;
+  esVariable: boolean = false;
+
+  autorizacionEnProceso: boolean = false;
+
+  autorizadoresMap: { [nombre: string]: { id: string; email: string } } = {
+    'Jose Ortiz Hernandez': {
+      id: '5f3817473a254d2d2',
+      email: 'jortiz@hvtest.com.mx',
+    },
+    'Luis Manuel Lopez Zacarias': {
+      id: '5f2dac78d04e1cb80',
+      email: 'lmlopez@hvtest.com.mx',
+    },
+    'Jose Daniel Ortiz Guardian': {
+      id: '61c2518e44d7dedff',
+      email: 'jdortiz@hvtest.com.mx',
+    },
+    'Juan Salvador Perez Carmona': {
+      id: '6123b8216f22f3877',
+      email: 'sperez@hvtest.com.mx',
+    },
+  };
+
   dropdownSettingsUsuario: IDropdownSettings = {
     singleSelection: true,
     idField: 'no_nomina',
@@ -130,7 +163,7 @@ export class ValRequisicionComponent implements OnInit {
     private apiService: ApiService,
     private http: HttpClient,
     private route: ActivatedRoute,
-    private spinner: NgxSpinnerService
+    private spinner: NgxSpinnerService,
   ) {}
 
   ngOnInit(): void {
@@ -209,7 +242,7 @@ export class ValRequisicionComponent implements OnInit {
       Swal.fire(
         'Error',
         'Por favor ingresa el motivo por el cual no se compró el ítem',
-        'error'
+        'error',
       );
       return;
     }
@@ -260,7 +293,7 @@ export class ValRequisicionComponent implements OnInit {
 
         // 4. Actualizar lista local
         this.items = this.items.filter(
-          (item) => item.item !== this.itemParaNoComprado.item
+          (item) => item.item !== this.itemParaNoComprado.item,
         );
         this.reindexarItems();
 
@@ -271,7 +304,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Éxito',
           'Ítem marcado como no comprado correctamente',
-          'success'
+          'success',
         );
       },
       error: (err) => {
@@ -280,7 +313,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudo marcar el ítem como no comprado',
-          'error'
+          'error',
         );
       },
     });
@@ -356,12 +389,12 @@ export class ValRequisicionComponent implements OnInit {
 
   private enviarCorreoNoComprado(): void {
     const solicitante = this.usuarios.find(
-      (u) => u.fullName === this.itemParaNoComprado.requester
+      (u) => u.fullName === this.itemParaNoComprado.requester,
     );
 
     if (!solicitante || !solicitante.email) {
       console.warn(
-        'No se pudo enviar correo: solicitante sin email o no encontrado'
+        'No se pudo enviar correo: solicitante sin email o no encontrado',
       );
       return;
     }
@@ -466,7 +499,7 @@ export class ValRequisicionComponent implements OnInit {
                   this.requisitionNumber
                 }</h2>
                 <p><strong>Fecha:</strong> ${new Date().toLocaleDateString(
-                  'es-MX'
+                  'es-MX',
                 )}</p>
             </div>
             
@@ -603,7 +636,7 @@ export class ValRequisicionComponent implements OnInit {
           Swal.fire(
             'Error',
             'No se encontró el ítem en la base de datos',
-            'error'
+            'error',
           );
         }
       },
@@ -625,7 +658,16 @@ export class ValRequisicionComponent implements OnInit {
       Swal.fire(
         'Advertencia',
         'No se pueden agregar más de 20 ítems',
-        'warning'
+        'warning',
+      );
+      return;
+    }
+
+    if (this.autorizadorGuardado) {
+      Swal.fire(
+        'No permitido',
+        'No se pueden agregar ítems después de guardar el autorizador',
+        'error',
       );
       return;
     }
@@ -779,7 +821,7 @@ export class ValRequisicionComponent implements OnInit {
           // Formatear con guiones
           uuid = `${uuid.substr(0, 8)}-${uuid.substr(8, 4)}-${uuid.substr(
             12,
-            4
+            4,
           )}-${uuid.substr(16, 4)}-${uuid.substr(20, 12)}`;
         }
 
@@ -896,21 +938,21 @@ export class ValRequisicionComponent implements OnInit {
       const totales = xmlDoc.getElementsByTagName('pago20:Totales')[0];
       if (totales) {
         datos.montoTotalPagos = parseFloat(
-          totales.getAttribute('MontoTotalPagos') || '0'
+          totales.getAttribute('MontoTotalPagos') || '0',
         );
 
         // Intentar capturar todas las bases posibles
         datos.totalTrasladosBaseIVA16 = parseFloat(
-          totales.getAttribute('TotalTrasladosBaseIVA16') || '0'
+          totales.getAttribute('TotalTrasladosBaseIVA16') || '0',
         );
         datos.totalTrasladosBaseIVA8 = parseFloat(
-          totales.getAttribute('TotalTrasladosBaseIVA8') || '0'
+          totales.getAttribute('TotalTrasladosBaseIVA8') || '0',
         );
         datos.totalTrasladosBaseIVA0 = parseFloat(
-          totales.getAttribute('TotalTrasladosBaseIVA0') || '0'
+          totales.getAttribute('TotalTrasladosBaseIVA0') || '0',
         );
         datos.totalTrasladosBaseExento = parseFloat(
-          totales.getAttribute('TotalTrasladosBaseExento') || '0'
+          totales.getAttribute('TotalTrasladosBaseExento') || '0',
         );
 
         // También buscar cualquier atributo que contenga "Base"
@@ -949,7 +991,7 @@ export class ValRequisicionComponent implements OnInit {
 
         // Documentos relacionados
         const doctoRelacionado = xmlDoc.getElementsByTagName(
-          'pago20:DoctoRelacionado'
+          'pago20:DoctoRelacionado',
         )[0];
         if (doctoRelacionado) {
           datos.documentoRelacionado = {
@@ -958,10 +1000,10 @@ export class ValRequisicionComponent implements OnInit {
             serie: doctoRelacionado.getAttribute('Serie') || '',
             moneda: doctoRelacionado.getAttribute('MonedaDR') || '',
             impPagado: parseFloat(
-              doctoRelacionado.getAttribute('ImpPagado') || '0'
+              doctoRelacionado.getAttribute('ImpPagado') || '0',
             ),
             impSaldoAnt: parseFloat(
-              doctoRelacionado.getAttribute('ImpSaldoAnt') || '0'
+              doctoRelacionado.getAttribute('ImpSaldoAnt') || '0',
             ),
           };
         }
@@ -999,7 +1041,7 @@ export class ValRequisicionComponent implements OnInit {
               impuesto: impuesto || '',
               tipoFactor: traslado.getAttribute('TipoFactorP') || '',
               tasaOCuota: parseFloat(
-                traslado.getAttribute('TasaOCuotaP') || '0'
+                traslado.getAttribute('TasaOCuotaP') || '0',
               ),
               importe: parseFloat(traslado.getAttribute('ImporteP') || '0'),
             });
@@ -1027,7 +1069,7 @@ export class ValRequisicionComponent implements OnInit {
                 impuesto: impuesto || '',
                 tipoFactor: traslado.getAttribute('TipoFactorDR') || '',
                 tasaOCuota: parseFloat(
-                  traslado.getAttribute('TasaOCuotaDR') || '0'
+                  traslado.getAttribute('TasaOCuotaDR') || '0',
                 ),
                 importe: parseFloat(traslado.getAttribute('ImporteDR') || '0'),
               });
@@ -1038,7 +1080,7 @@ export class ValRequisicionComponent implements OnInit {
     } catch (error) {
       console.error(
         'Error al extraer impuestos del complemento de pago:',
-        error
+        error,
       );
     }
 
@@ -1057,7 +1099,7 @@ export class ValRequisicionComponent implements OnInit {
             descripcion: concepto.getAttribute('Descripcion') || '',
             cantidad: parseFloat(concepto.getAttribute('Cantidad') || '0'),
             valorUnitario: parseFloat(
-              concepto.getAttribute('ValorUnitario') || '0'
+              concepto.getAttribute('ValorUnitario') || '0',
             ),
             importe: parseFloat(concepto.getAttribute('Importe') || '0'),
           };
@@ -1073,7 +1115,7 @@ export class ValRequisicionComponent implements OnInit {
         datos.baseIVA16 = datos.impuestos
           .filter(
             (i: any) =>
-              i.tipo === 'IVA' && Math.abs(i.tasaOCuota - 0.16) < 0.001
+              i.tipo === 'IVA' && Math.abs(i.tasaOCuota - 0.16) < 0.001,
           )
           .reduce((sum: number, i: any) => sum + (i.base || 0), 0);
 
@@ -1177,13 +1219,13 @@ export class ValRequisicionComponent implements OnInit {
         elemento.getAttribute('TasaOCuota') ||
           elemento.getAttribute('TasaOCuotaP') ||
           elemento.getAttribute('TasaOCuotaDR') ||
-          '0'
+          '0',
       ),
       importe: parseFloat(
         elemento.getAttribute('Importe') ||
           elemento.getAttribute('ImporteP') ||
           elemento.getAttribute('ImporteDR') ||
-          '0'
+          '0',
       ),
       categoria: tipo,
     };
@@ -1208,7 +1250,7 @@ export class ValRequisicionComponent implements OnInit {
 
   private async aplicarDatosDesdeXML(
     parsedXML: any,
-    xmlData: any
+    xmlData: any,
   ): Promise<void> {
     // Primero, determinar el valor de gasto/subtotal
     let gasto = 0;
@@ -1246,7 +1288,7 @@ export class ValRequisicionComponent implements OnInit {
     if (gasto === 0 && parsedXML.conceptos && parsedXML.conceptos.length > 0) {
       gasto = parsedXML.conceptos.reduce(
         (sum: number, concepto: any) => sum + (concepto.importe || 0),
-        0
+        0,
       );
       subtotal = gasto;
     }
@@ -1383,7 +1425,7 @@ export class ValRequisicionComponent implements OnInit {
             Swal.fire(
               'Éxito',
               'Datos del XML cargados correctamente',
-              'success'
+              'success',
             );
           } else {
             this.xmlEncontrado = false;
@@ -1396,7 +1438,7 @@ export class ValRequisicionComponent implements OnInit {
           Swal.fire(
             'No encontrado',
             'No se encontró XML con ese UUID',
-            'warning'
+            'warning',
           );
         }
       })
@@ -1416,7 +1458,7 @@ export class ValRequisicionComponent implements OnInit {
     }
 
     const uuid = this.extraerUUIDdeNombreArchivo(
-      this.selectedDocumento.file_name || ''
+      this.selectedDocumento.file_name || '',
     );
 
     if (uuid) {
@@ -1425,7 +1467,7 @@ export class ValRequisicionComponent implements OnInit {
     } else {
       // Intentar extraer información del nombre del archivo
       const subtotalArchivo = this.buscarSubtotalEnArchivo(
-        this.selectedDocumento.file_name || ''
+        this.selectedDocumento.file_name || '',
       );
 
       if (subtotalArchivo > 0) {
@@ -1436,7 +1478,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire({
           title: 'Información extraída del archivo',
           text: `Se encontró un subtotal de ${subtotalArchivo.toFixed(
-            2
+            2,
           )} en el nombre del archivo.`,
           icon: 'info',
           confirmButtonText: 'OK',
@@ -1453,7 +1495,7 @@ export class ValRequisicionComponent implements OnInit {
           if (result.isConfirmed) {
             setTimeout(() => {
               const input = document.getElementById(
-                'uuidInput'
+                'uuidInput',
               ) as HTMLInputElement;
               if (input) {
                 input.focus();
@@ -1481,7 +1523,7 @@ export class ValRequisicionComponent implements OnInit {
     } else {
       // Solo modo validación
       alert(
-        `Acceso correcto. Bienvenid@ ${this.userDB[0].first_name} ${this.userDB[0].last_name}`
+        `Acceso correcto. Bienvenid@ ${this.userDB[0].first_name} ${this.userDB[0].last_name}`,
       );
     }
   }
@@ -1591,18 +1633,179 @@ export class ValRequisicionComponent implements OnInit {
       return;
     }
 
+    this.cargaInicial = true;
+    this.autorizacionEnProceso = false; // Resetear estado
+
     this.requisitionNumber = this.selectedRequisicion.requisitionnumber;
     this.requisitionName = this.selectedRequisicion.requisitionname;
-    this.approvedBy = this.selectedRequisicion.approvedby;
+
+    // CONVERTIR ID A NOMBRE
+    const approvedById = this.selectedRequisicion.approvedby;
+    this.approvedBy = this.convertirIdANombre(approvedById) || '';
+
     this.approvedData = this.selectedRequisicion.approveddate;
     this.receivedBy = this.selectedRequisicion.receivedby;
     this.receivedData = this.selectedRequisicion.receiveddate;
     this.requiredDate = this.selectedRequisicion.requireddate;
     this.observaciones = this.selectedRequisicion.observations;
 
+    this.stage = this.selectedRequisicion.stage || '';
+
+    this.esFijo = this.selectedRequisicion.fijo === 1;
+    this.esVariable = this.selectedRequisicion.variable === 1;
+
+    this.autorizadorGuardado = !!this.approvedBy;
+
+    // Verificar si hay autorización en proceso
+    this.verificarAutorizacionEnProceso();
+
     this.cargarItems();
     this.cargarDocumentos();
     this.cargarTodosLosDocumentos();
+
+    setTimeout(() => {
+      this.cargaInicial = false;
+    }, 1000);
+  }
+
+  private verificarAutorizacionEnProceso(): void {
+    if (
+      !this.selectedRequisicion ||
+      this.selectedRequisicion.autorizado === 1
+    ) {
+      this.autorizacionEnProceso = false;
+      return;
+    }
+
+    // Verificar si hay una petición de autorización pendiente
+    const reqAutorizacion = {
+      bd: this.database,
+      action: 'get',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        where: {
+          requisicion_id: this.requisitionNumber,
+          autorizado: 0, // Pendiente de autorizar
+        },
+        order: { fecha_peticion: 'DESC' },
+        limit: 1,
+      },
+    };
+
+    this.apiService.postPO(reqAutorizacion).subscribe({
+      next: (res: any) => {
+        if (res.result && res.result.length > 0) {
+          this.autorizacionEnProceso = true;
+
+          // Si hay una petición pendiente, mostrar el nombre del autorizador
+          const peticion = res.result[0];
+          if (peticion.nombre_autorizador && !this.approvedBy) {
+            this.approvedBy = peticion.nombre_autorizador;
+          }
+        } else {
+          this.autorizacionEnProceso = false;
+        }
+      },
+      error: (err) => {
+        console.error('Error al verificar autorización en proceso:', err);
+        this.autorizacionEnProceso = false;
+      },
+    });
+  }
+
+  // Agregar este método para convertir ID a Nombre
+  private convertirIdANombre(id: string): string {
+    if (!id) return '';
+
+    // Buscar en el mapa de autorizadores
+    for (const [nombre, info] of Object.entries(this.autorizadoresMap)) {
+      if (info.id === id) {
+        return nombre;
+      }
+    }
+
+    if (id.length === 16 || id.includes('_')) {
+      return '';
+    }
+
+    return id;
+  }
+
+  // Agrega este método en la clase, después del método onTipoCambio
+  guardarTipoRequisicion(): void {
+    if (!this.selectedRequisicion) {
+      return;
+    }
+
+    // Mostrar loading
+    this.spinner.show();
+
+    const req = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisition',
+      opts: {
+        attributes: {
+          fijo: this.esFijo ? 1 : 0,
+          variable: this.esVariable ? 1 : 0,
+        },
+        where: {
+          requisitionnumber: this.requisitionNumber,
+        },
+      },
+    };
+
+    this.apiService.postPO(req).subscribe({
+      next: (response) => {
+        this.spinner.hide();
+
+        // Actualizar la requisición localmente
+        this.selectedRequisicion.fijo = this.esFijo ? 1 : 0;
+        this.selectedRequisicion.variable = this.esVariable ? 1 : 0;
+
+        // Mostrar confirmación sutil
+        Swal.fire({
+          title: '¡Guardado!',
+          text: 'Tipo de requisición actualizado correctamente',
+          icon: 'success',
+          timer: 1500,
+          showConfirmButton: false,
+          toast: true,
+          position: 'top-end',
+        });
+      },
+      error: (err) => {
+        this.spinner.hide();
+        console.error('Error al guardar tipo de requisición:', err);
+
+        // Revertir cambios en caso de error
+        this.esFijo = this.selectedRequisicion.fijo === 1;
+        this.esVariable = this.selectedRequisicion.variable === 1;
+
+        Swal.fire(
+          'Error',
+          'No se pudo guardar el tipo de requisición',
+          'error',
+        );
+      },
+    });
+  }
+
+  // Modifica el método onTipoCambio para que guarde automáticamente
+  onTipoCambio(): void {
+    // Si se selecciona Fijo, desmarca Variable
+    if (this.esFijo) {
+      this.esVariable = false;
+    }
+    // Si se selecciona Variable, desmarca Fijo
+    if (this.esVariable) {
+      this.esFijo = false;
+    }
+
+    // Guardar automáticamente en la base de datos
+    if (this.selectedRequisicion) {
+      this.guardarTipoRequisicion();
+    }
   }
 
   private cargarItems(): void {
@@ -1859,6 +2062,8 @@ export class ValRequisicionComponent implements OnInit {
       tipoDocumento: item.tipoDocumento || '',
     };
 
+    this.tipoDocumentoSeleccionado = !!this.editedItem.tipoDocumento;
+
     if (!this.itemDocumentos[item.item]) {
       this.itemDocumentos[item.item] = [];
     }
@@ -1870,14 +2075,25 @@ export class ValRequisicionComponent implements OnInit {
   confirmarItem(): void {
     if (!this.selectedItem) return;
 
+    // VALIDACIÓN: Verificar que haya tipo de documento para los nuevos archivos
+    const documentosNuevos = this.itemDocumentos[this.selectedItem.item] || [];
+    if (documentosNuevos.length > 0 && !this.editedItem.tipoDocumento) {
+      Swal.fire(
+        'Advertencia',
+        'Los documentos nuevos requieren que seleccione un tipo de documento',
+        'warning',
+      );
+      return;
+    }
+
     const documentosCargados =
       this.documentosCargados[this.selectedItem.item] || [];
 
-    if (documentosCargados.length === 0) {
+    if (documentosCargados.length === 0 && documentosNuevos.length === 0) {
       Swal.fire(
         'Advertencia',
         'Debe adjuntar al menos un documento para el ítem',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -1887,6 +2103,7 @@ export class ValRequisicionComponent implements OnInit {
     this.selectedItem.confirmed = true;
     this.selectedItem.totalFinal =
       this.selectedItem.qtyFinal * this.selectedItem.priceFinal;
+    this.selectedItem.tipoDocumento = this.editedItem.tipoDocumento;
 
     // Guardar cambios en la base de datos
     this.guardarCambiosItem(this.selectedItem)
@@ -1913,6 +2130,7 @@ export class ValRequisicionComponent implements OnInit {
             price_final: item.priceFinal,
             total_final: item.totalFinal,
             confirmado: item.confirmed ? 1 : 0,
+            // tipo_documento: item.tipoDocumento || '',
           },
           where: {
             requisicion_id: this.requisitionNumber,
@@ -1932,7 +2150,7 @@ export class ValRequisicionComponent implements OnInit {
   verificarTodosItemsConfirmados(): boolean {
     if (this.items.length === 0) return false;
     this.todosItemsConfirmados = this.items.every(
-      (item) => item.confirmed === true
+      (item) => item.confirmed === true,
     );
     return this.todosItemsConfirmados;
   }
@@ -1969,13 +2187,34 @@ export class ValRequisicionComponent implements OnInit {
   // ========== MÉTODOS DE DOCUMENTOS ==========
 
   onTipoDocumentoChange(): void {
+    this.tipoDocumentoSeleccionado = !!this.editedItem.tipoDocumento;
+
+    // Limpiar input de archivos cuando cambia el tipo
     const fileInput = document.querySelector('#fileInput') as HTMLInputElement;
     if (fileInput) {
       fileInput.value = '';
     }
+
+    // Si había documentos seleccionados, limpiarlos
+    if (this.selectedItem && this.itemDocumentos[this.selectedItem.item]) {
+      this.itemDocumentos[this.selectedItem.item] = [];
+    }
   }
 
   onItemFilesSelected(event: any): void {
+    // VALIDACIÓN: Verificar que se haya seleccionado tipo de documento
+    if (!this.editedItem.tipoDocumento) {
+      Swal.fire(
+        'Tipo de documento requerido',
+        'Por favor seleccione primero el tipo de documento (Factura u Otro)',
+        'warning',
+      );
+
+      // Limpiar el input
+      event.target.value = '';
+      return;
+    }
+
     const files: FileList = event.target.files;
     const allowedTypes = [
       'application/pdf',
@@ -1985,7 +2224,7 @@ export class ValRequisicionComponent implements OnInit {
     ];
 
     if (files && files.length > 0) {
-      const tipoDocumento = this.editedItem.tipoDocumento || 'Otro';
+      const tipoDocumento = this.editedItem.tipoDocumento;
       const itemIndex = this.selectedItem.item;
 
       if (!this.itemDocumentos[itemIndex]) {
@@ -2011,7 +2250,7 @@ export class ValRequisicionComponent implements OnInit {
           Swal.fire(
             'Error',
             `El archivo ${file.name} no es un PDF o imagen válido`,
-            'error'
+            'error',
           );
           continue;
         }
@@ -2019,7 +2258,7 @@ export class ValRequisicionComponent implements OnInit {
         const numeroSecuencial = this.obtenerNumeroSecuencial(
           this.requisitionNumber,
           itemIndex,
-          tipoDocumento
+          tipoDocumento,
         );
         const fileId = `${tipoDocumento}_${numeroSecuencial}_${itemIndex}_${this.requisitionNumber}`;
 
@@ -2028,7 +2267,7 @@ export class ValRequisicionComponent implements OnInit {
           fileId,
           this.requisitionNumber,
           itemIndex,
-          tipoDocumento
+          tipoDocumento,
         );
         uploadPromises.push(uploadPromise);
       }
@@ -2043,18 +2282,18 @@ export class ValRequisicionComponent implements OnInit {
             Swal.fire({
               title: 'Subida completada con errores',
               html: `
-                <div class="text-start">
-                  <p><strong>Resultado:</strong></p>
-                  <div class="alert alert-success py-2">
-                    <i class="bi bi-check-circle-fill"></i>
-                    <strong>${exitosos.length}</strong> documentos subidos exitosamente
-                  </div>
-                  <div class="alert alert-danger py-2">
-                    <i class="bi bi-exclamation-circle-fill"></i>
-                    <strong>${fallidos.length}</strong> documentos con error
-                  </div>
+              <div class="text-start">
+                <p><strong>Resultado:</strong></p>
+                <div class="alert alert-success py-2">
+                  <i class="bi bi-check-circle-fill"></i>
+                  <strong>${exitosos.length}</strong> documentos subidos exitosamente
                 </div>
-              `,
+                <div class="alert alert-danger py-2">
+                  <i class="bi bi-exclamation-circle-fill"></i>
+                  <strong>${fallidos.length}</strong> documentos con error
+                </div>
+              </div>
+            `,
               icon: 'warning',
               confirmButtonText: 'Entendido',
             });
@@ -2062,7 +2301,7 @@ export class ValRequisicionComponent implements OnInit {
             Swal.fire(
               'Éxito',
               `${exitosos.length} documento(s) subido(s) correctamente`,
-              'success'
+              'success',
             );
           }
         })
@@ -2072,7 +2311,7 @@ export class ValRequisicionComponent implements OnInit {
           Swal.fire(
             'Error',
             'Ocurrió un error durante la subida de documentos',
-            'error'
+            'error',
           );
         });
 
@@ -2084,11 +2323,11 @@ export class ValRequisicionComponent implements OnInit {
   private obtenerNumeroSecuencial(
     requisicionId: string,
     itemNumber: number,
-    tipoDocumento: string
+    tipoDocumento: string,
   ): number {
     const documentosExistentes = this.documentosCargados[itemNumber] || [];
     const documentosMismoTipo = documentosExistentes.filter(
-      (doc) => this.getTipoDocumento(doc) === tipoDocumento
+      (doc) => this.getTipoDocumento(doc) === tipoDocumento,
     );
     return documentosMismoTipo.length + 1;
   }
@@ -2098,7 +2337,7 @@ export class ValRequisicionComponent implements OnInit {
     fileId: string,
     requisicionId: string,
     itemNumber: number,
-    tipoDocumento: string
+    tipoDocumento: string,
   ): Promise<any> {
     return new Promise((resolve) => {
       const formData = new FormData();
@@ -2169,6 +2408,7 @@ export class ValRequisicionComponent implements OnInit {
   private resetearSelectorTipoDocumento(): void {
     if (this.editedItem) {
       this.editedItem.tipoDocumento = '';
+      this.tipoDocumentoSeleccionado = false;
     }
   }
 
@@ -2238,7 +2478,7 @@ export class ValRequisicionComponent implements OnInit {
     if (doc.file_id && doc.file_id.startsWith('Factura')) {
       // Intentar cargar XML automáticamente
       const uuid = this.extraerUUIDdeNombreArchivo(
-        doc.file_name || doc.file_id || ''
+        doc.file_name || doc.file_id || '',
       );
       if (uuid) {
         this.uuidBusqueda = uuid;
@@ -2283,7 +2523,7 @@ export class ValRequisicionComponent implements OnInit {
   private async cargarDatosFactura(doc: any): Promise<void> {
     // Extraer UUID del nombre del archivo
     const uuid = this.extraerUUIDdeNombreArchivo(
-      doc.file_name || doc.file_id || ''
+      doc.file_name || doc.file_id || '',
     );
 
     let xmlData = null;
@@ -2530,7 +2770,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'La suma de los montos base 16% y base 0% debe ser igual al subtotal',
-          'error'
+          'error',
         );
         return;
       }
@@ -2630,7 +2870,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Éxito',
           'Impuestos y otros conceptos guardados correctamente',
-          'success'
+          'success',
         );
 
         this.cerrarModalImpuestos();
@@ -2641,7 +2881,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron guardar los impuestos y otros conceptos',
-          'error'
+          'error',
         );
       },
     });
@@ -2677,7 +2917,7 @@ export class ValRequisicionComponent implements OnInit {
         gasto.descripcion &&
         gasto.descripcion.trim() !== '' &&
         gasto.monto &&
-        gasto.monto > 0
+        gasto.monto > 0,
     );
   }
 
@@ -2694,7 +2934,7 @@ export class ValRequisicionComponent implements OnInit {
       Swal.fire(
         'Error',
         'Por favor completa todos los campos requeridos y asegúrate de que todos los gastos tengan descripción y monto válidos',
-        'error'
+        'error',
       );
       return;
     }
@@ -2732,7 +2972,7 @@ export class ValRequisicionComponent implements OnInit {
 
     const descripcionCompleta = this.gastosArray
       .map(
-        (gasto, index) => `${index + 1}. ${gasto.descripcion} - ${gasto.monto}`
+        (gasto, index) => `${index + 1}. ${gasto.descripcion} - ${gasto.monto}`,
       )
       .join('\n');
 
@@ -2809,7 +3049,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Éxito',
           'Datos del gasto guardados correctamente',
-          'success'
+          'success',
         );
         this.cerrarModalOtro();
         this.abrirModalSecundario('modalEditar');
@@ -2819,7 +3059,7 @@ export class ValRequisicionComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron guardar los datos del gasto',
-          'error'
+          'error',
         );
       },
     });
@@ -2848,7 +3088,7 @@ export class ValRequisicionComponent implements OnInit {
 
   cerrarModalActualYAbrirNuevo(
     modalActualId: string,
-    modalNuevoId: string
+    modalNuevoId: string,
   ): void {
     const modalActual = document.getElementById(modalActualId);
     if (modalActual) {
@@ -2932,7 +3172,7 @@ export class ValRequisicionComponent implements OnInit {
   calcularTotalFinal(): number {
     return this.items.reduce(
       (sum, item) => sum + (item.qtyFinal || 0) * (item.priceFinal || 0),
-      0
+      0,
     );
   }
 
@@ -2956,7 +3196,8 @@ export class ValRequisicionComponent implements OnInit {
       this.requiredDate &&
       this.items.length > 0 &&
       this.items.length <= 20 &&
-      todosItemsTienenDocumentos
+      todosItemsTienenDocumentos &&
+      this.autorizadorGuardado
     );
 
     return (
@@ -2980,6 +3221,8 @@ export class ValRequisicionComponent implements OnInit {
         mensaje = 'Por favor seleccione quien autorizó';
       } else if (!this.receivedBy) {
         mensaje = 'Por favor seleccione quien recibió y verificó';
+      } else if (!this.autorizadorGuardado) {
+        mensaje = 'Por favor guarde primero el autorizador';
       }
 
       Swal.fire('Advertencia', mensaje, 'warning');
@@ -3047,6 +3290,8 @@ export class ValRequisicionComponent implements OnInit {
           total_final: requisicionData.totalFinal,
           assigned_user_id: requisicionData.assigned_by_id,
           validated: 1,
+          fijo: this.esFijo ? 1 : 0,
+          variable: this.esVariable ? 1 : 0,
         },
         where: {
           name: requisicionData.requisition_number,
@@ -3141,7 +3386,7 @@ export class ValRequisicionComponent implements OnInit {
       formDataPrincipal.append('file', this.pdfs[0].file!, this.pdfs[0].name);
       formDataPrincipal.append(
         'requisicion_id',
-        requisicionData.requisition_number
+        requisicionData.requisition_number,
       );
       formDataPrincipal.append('tipo', 'principal');
       formDataPrincipal.append('file_id', requisicionData.requisition_number);
@@ -3157,7 +3402,7 @@ export class ValRequisicionComponent implements OnInit {
             Swal.fire(
               'Error',
               'No se pudo subir el documento principal',
-              'error'
+              'error',
             );
           },
         });
@@ -3201,7 +3446,7 @@ export class ValRequisicionComponent implements OnInit {
       html: this.crearHtmlProgreso(
         0,
         documentosParaSubir.length,
-        'Iniciando...'
+        'Iniciando...',
       ),
       allowOutsideClick: false,
       showConfirmButton: false,
@@ -3211,9 +3456,8 @@ export class ValRequisicionComponent implements OnInit {
     });
 
     try {
-      const resultados = await this.subirDocumentosUnoPorUno(
-        documentosParaSubir
-      );
+      const resultados =
+        await this.subirDocumentosUnoPorUno(documentosParaSubir);
       this.limpiarDocumentosTemporales();
 
       if (resultados.fallidos.length === 0) {
@@ -3224,7 +3468,7 @@ export class ValRequisicionComponent implements OnInit {
       Swal.fire(
         'Error',
         'Ocurrió un error inesperado al subir los documentos',
-        'error'
+        'error',
       );
     }
   }
@@ -3248,7 +3492,7 @@ export class ValRequisicionComponent implements OnInit {
           html: this.crearHtmlProgreso(
             numeroDocumento,
             totalDocumentos,
-            doc.name
+            doc.name,
           ),
         });
 
@@ -3301,7 +3545,7 @@ export class ValRequisicionComponent implements OnInit {
   private crearHtmlProgreso(
     actual: number,
     total: number,
-    nombreArchivo: string
+    nombreArchivo: string,
   ): string {
     const porcentaje = total > 0 ? Math.round((actual / total) * 100) : 0;
     return `
@@ -3404,7 +3648,8 @@ export class ValRequisicionComponent implements OnInit {
       cantidad: item.qtyFinal || item.qty, // Usar cantidad final si existe
       unidad: item.unit,
       descripcion: item.description,
-      solicitadoPor: item.requester,
+      // MODIFICACIÓN AQUÍ: Usar siglas en lugar del nombre completo
+      solicitadoPor: this.obtenerSiglas(item.requester),
       proyecto: this.extraerCodigoProyecto(item.tipoProyecto, item.projectName),
       costo: item.total, // Calcular con valores finales
     }));
@@ -3436,15 +3681,13 @@ export class ValRequisicionComponent implements OnInit {
         style: 'currency',
         currency: 'MXN',
       }),
-      // AGREGAR CAMPOS PARA OBSERVACIONES Y AUTORIZACIÓN
       observaciones: this.observaciones || '',
-      autorizadoPor: this.approvedBy || '',
+      autorizadoPor: this.obtenerSiglas(this.approvedBy) || '',
       fechaAutorizacion: this.formatearFecha(this.approvedData),
-      recibidoPor: this.receivedBy || '',
+      recibidoPor: this.obtenerSiglas(this.receivedBy) || '',
       fechaRecepcion: this.formatearFecha(this.receivedData),
-      // Información adicional para el documento
       fechaGeneracion: this.formatearFecha(
-        new Date().toISOString().split('T')[0]
+        new Date().toISOString().split('T')[0],
       ),
       cantidadItems: this.items.length,
     };
@@ -3452,12 +3695,9 @@ export class ValRequisicionComponent implements OnInit {
 
   // ========== MÉTODO AUXILIAR PARA FORMATEAR FECHAS ==========
   private formatearFecha(fecha: string): string {
-    if (!fecha) return '';
-
+    if (!fecha) return 'No especificada';
     try {
       const fechaObj = new Date(fecha);
-      if (isNaN(fechaObj.getTime())) return fecha;
-
       return fechaObj.toLocaleDateString('es-MX', {
         day: '2-digit',
         month: '2-digit',
@@ -3490,6 +3730,9 @@ export class ValRequisicionComponent implements OnInit {
     this.observaciones = '';
     this.items = [];
     this.pdfs = [];
+    this.autorizadorGuardado = false;
+    this.esFijo = false;
+    this.esVariable = false;
     this.limpiarFormItem();
   }
 
@@ -3505,7 +3748,7 @@ export class ValRequisicionComponent implements OnInit {
   eliminarDocumentoItem(
     itemIndex: number,
     docIndex: number,
-    esDocumentoCargado: boolean = false
+    esDocumentoCargado: boolean = false,
   ): void {
     if (esDocumentoCargado) {
       const documento = this.documentosCargados[itemIndex][docIndex];
@@ -3537,7 +3780,7 @@ export class ValRequisicionComponent implements OnInit {
               Swal.fire(
                 'Éxito',
                 'Documento eliminado correctamente',
-                'success'
+                'success',
               );
             },
             error: (err) => {
@@ -3609,7 +3852,7 @@ export class ValRequisicionComponent implements OnInit {
       Swal.fire(
         'Error',
         'Por favor selecciona un archivo PDF o imagen válido',
-        'error'
+        'error',
       );
     }
   }
@@ -3631,7 +3874,7 @@ export class ValRequisicionComponent implements OnInit {
         ];
         this.selectedFile = null;
         const fileInput = document.getElementById(
-          'documentInput'
+          'documentInput',
         ) as HTMLInputElement;
         if (fileInput) fileInput.value = '';
       };
@@ -3655,5 +3898,566 @@ export class ValRequisicionComponent implements OnInit {
       this.requiredDate &&
       this.items.length > 0
     );
+  }
+
+  /**
+   * Guarda solo las observaciones sin validar toda la requisición
+   */
+  guardarObservaciones(): void {
+    if (!this.selectedRequisicion) {
+      Swal.fire(
+        'Advertencia',
+        'No hay una requisición seleccionada',
+        'warning',
+      );
+      return;
+    }
+
+    if (!this.observaciones.trim()) {
+      Swal.fire({
+        title: '¿Guardar observaciones vacías?',
+        text: 'Las observaciones están vacías. ¿Desea guardar de todas formas?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, guardar',
+        cancelButtonText: 'Cancelar',
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.ejecutarGuardadoObservaciones();
+        }
+      });
+      return;
+    }
+
+    this.ejecutarGuardadoObservaciones();
+  }
+
+  private ejecutarGuardadoObservaciones(): void {
+    this.guardandoObservaciones = true;
+    this.spinner.show();
+
+    const req = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisition',
+      opts: {
+        attributes: {
+          observations: this.observaciones,
+          date_modified: new Date().toISOString().split('T')[0],
+        },
+        where: {
+          requisitionnumber: this.requisitionNumber,
+        },
+      },
+    };
+
+    this.apiService.postPO(req).subscribe({
+      next: (response) => {
+        this.guardandoObservaciones = false;
+        this.spinner.hide();
+
+        // Actualizar la requisición localmente
+        if (this.selectedRequisicion) {
+          this.selectedRequisicion.observations = this.observaciones;
+        }
+
+        Swal.fire({
+          title: '¡Guardado!',
+          text: 'Las observaciones se han guardado correctamente.',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false,
+          toast: true,
+          position: 'top-end',
+        });
+      },
+      error: (err) => {
+        console.error('Error al guardar observaciones:', err);
+        this.guardandoObservaciones = false;
+        this.spinner.hide();
+
+        Swal.fire('Error', 'No se pudieron guardar las observaciones', 'error');
+      },
+    });
+  }
+
+  onAutorizadoChange(nombreAutorizador: string): void {
+    if (this.autorizacionEnProceso) {
+      Swal.fire({
+        title: 'No se puede modificar',
+        text: 'Esta requisición tiene una autorización en proceso. No se puede cambiar el autorizador.',
+        icon: 'warning',
+        confirmButtonText: 'Entendido',
+      });
+      return;
+    }
+
+    this.approvedBy = nombreAutorizador;
+
+    this.autorizadorGuardado = true;
+
+    if (this.cargaInicial) {
+      return;
+    }
+
+    // Verificar si es un autorizador conocido y preguntar por correo
+    const autorizadorInfo = this.autorizadoresMap[nombreAutorizador];
+    if (autorizadorInfo) {
+      this.registrarAutorizacionEnDB();
+      this.preguntarEnviarCorreoAutorizacion(
+        autorizadorInfo,
+        nombreAutorizador,
+      );
+    }
+  }
+
+  private preguntarEnviarCorreoAutorizacion(
+    autorizadorInfo: any,
+    nombreAutorizador: string,
+  ): void {
+    Swal.fire({
+      title: '¿Enviar correo de autorización?',
+      html: `
+      <div class="text-start">
+        <p>¿Desea enviar un correo a <strong>${nombreAutorizador}</strong> para solicitar la autorización de esta requisición?</p>
+      </div>
+    `,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, enviar correo',
+      cancelButtonText: 'No, se autorizó en papel',
+      confirmButtonColor: '#0d6efd',
+      cancelButtonColor: '#6c757d',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.enviarCorreoAutorizacion(autorizadorInfo, nombreAutorizador);
+      }
+    });
+  }
+
+  private enviarCorreoAutorizacion(
+    autorizadorInfo: any,
+    nombreAutorizador: string,
+  ): void {
+    this.verificarYActualizarRegistroAutorizacion(
+      autorizadorInfo,
+      nombreAutorizador,
+    );
+    const cuerpoCorreo = this.generarCuerpoCorreoAutorizacion(
+      autorizadorInfo,
+      nombreAutorizador,
+    );
+
+    const mailData = {
+      from: 'notificacion_sistemas@hvtest.com.mx',
+      name: 'HV Notificación de Autorización',
+      subject: `Solicitud de Autorización - Requisición ${this.requisitionNumber}`,
+      body: cuerpoCorreo,
+      correos: [
+        {
+          email: autorizadorInfo.email,
+          name: nombreAutorizador,
+        },
+      ],
+    };
+
+    console.log('Enviando correo de autorización:', mailData);
+
+    this.http
+      .post(Global.URLRequisicion + 'mailAutorizar.php', mailData)
+      .subscribe({
+        next: (response: any) => {
+          console.log('Correo de autorización enviado exitosamente:', response);
+          Swal.fire({
+            title: 'Correo enviado',
+            text: `Se ha enviado la solicitud de autorización a ${nombreAutorizador}`,
+            icon: 'success',
+            timer: 3000,
+            showConfirmButton: false,
+          });
+        },
+        error: (err) => {
+          console.error('Error al enviar correo de autorización:', err);
+          Swal.fire(
+            'Error',
+            'No se pudo enviar el correo de autorización',
+            'error',
+          );
+        },
+      });
+  }
+
+  private generarCuerpoCorreoAutorizacion(
+    autorizadorInfo: any,
+    nombreAutorizador: string,
+  ): string {
+    const urlBase = window.location.host.includes('192.168.1')
+      ? 'http://192.168.1.200:81'
+      : 'http://26.110.177.38:81';
+
+    const enlaceAutorizacion = `${urlBase}/control-gastos/auth-requisicion?id=${autorizadorInfo.id}`;
+
+    return `
+  <!DOCTYPE html>
+  <html lang="es">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Solicitud de Autorización</title>
+      <style>
+          body {
+              font-family: Arial, sans-serif;
+              margin: 0;
+              padding: 0;
+              background-color: #f5f5f5;
+          }
+          .container {
+              background-color: #ffffff;
+              color: #333333;
+              border-radius: 8px;
+              padding: 25px;
+              box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+              width: 100%;
+              max-width: 650px;
+              margin: 30px auto;
+          }
+          .header {
+              background-color: #ffffff;
+              color: #000000;
+              padding: 20px;
+              border-radius: 5px;
+              margin-bottom: 25px;
+          }
+          .btn-primary {
+              color: black;
+              padding: 12px 25px;
+              text-decoration: none;
+              border-radius: 5px;
+              display: inline-block;
+              font-weight: bold;
+              margin: 15px 0;
+          }
+          .details {
+              background-color: #f8f9fa;
+              padding: 15px;
+              border-radius: 5px;
+              margin: 15px 0;
+              border: 1px solid #dee2e6;
+          }
+          .footer {
+              margin-top: 25px;
+              padding-top: 15px;
+              border-top: 1px solid #dee2e6;
+              font-size: 0.9em;
+              color: #6c757d;
+          }
+      </style>
+  </head>
+  <body>
+      <div class="container">
+          <div class="header">
+              <h2>📋 Solicitud de Autorización de Requisición</h2>
+              <p><strong>Fecha de solicitud:</strong> ${new Date().toLocaleDateString('es-MX')}</p>
+          </div>
+          
+          <p>Estimado(a) <strong>${nombreAutorizador}</strong>,</p>
+          
+          <p>Se le ha solicitado que autorice la siguiente requisición:</p>
+          
+          <div class="details">
+              <h4>Detalles de la Requisición:</h4>
+              <p><strong>Número de Requisición:</strong> ${this.requisitionNumber}</p>
+              <p><strong>Solicitante:</strong> ${this.userDB[0]?.first_name || 'Usuario'} ${this.userDB[0]?.last_name || ''}</p>
+              <p><strong>Fecha requerida:</strong> ${this.formatearFecha(this.requiredDate)}</p>
+              <p><strong>Total estimado:</strong> ${this.calcularTotal()}</p>
+          </div>
+          
+          <p>Para revisar y autorizar esta requisición, por favor haga clic en el siguiente enlace:</p>
+          
+          <div style="text-align: center; margin: 25px 0;">
+              <a href="${enlaceAutorizacion}" class="btn-primary">
+                  🔗 Ir a Autorizar Requisición
+              </a>
+          </div>
+          
+          <p>O copie y pegue el siguiente enlace en su navegador:</p>
+          <div style="background-color: #f1f3f4; padding: 10px; border-radius: 4px; word-break: break-all;">
+              ${enlaceAutorizacion}
+          </div>
+          
+          <div class="footer">
+              <p><strong>Nota:</strong> Este es un mensaje automático del Sistema de Control de Gastos.</p>
+              <p>Por favor, no responda a este correo. Si tiene alguna duda, contacte al departamento correspondiente.</p>
+          </div>
+      </div>
+  </body>
+  </html>
+  `;
+  }
+
+  // En la sección de propiedades del componente, agrega:
+  private registrarAutorizacionEnDB(): void {
+    if (!this.selectedRequisicion || !this.approvedBy) {
+      return;
+    }
+
+    // Obtener información del autorizador seleccionado
+    const autorizadorInfo = this.autorizadoresMap[this.approvedBy];
+
+    if (!autorizadorInfo) {
+      console.warn(
+        'No se encontró información del autorizador:',
+        this.approvedBy,
+      );
+      return;
+    }
+
+    const fechaActual = new Date().toISOString().split('T')[0];
+
+    const autorizacionData = {
+      bd: this.database,
+      action: 'create',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        attributes: {
+          requisicion_id: this.requisitionNumber,
+          solicitante_id: this.idUser,
+          autorizador_id: autorizadorInfo.id,
+          nombre_autorizador: this.approvedBy,
+          fecha_peticion: fechaActual,
+        },
+      },
+    };
+
+    this.apiService.postPO(autorizacionData).subscribe({
+      next: (response: any) => {
+        console.log('Registro de autorización creado:', response);
+
+        // Opcional: Mostrar notificación
+        // Swal.fire({
+        //   title: 'Solicitud enviada',
+        //   text: `Se ha registrado la solicitud de autorización para ${this.approvedBy}`,
+        //   icon: 'success',
+        //   timer: 2000,
+        //   showConfirmButton: false,
+        //   toast: true,
+        //   position: 'top-end',
+        // });
+      },
+      error: (err) => {
+        console.error('Error al registrar autorización:', err);
+        // No mostramos error al usuario para no interrumpir el flujo
+      },
+    });
+  }
+
+  private verificarYActualizarRegistroAutorizacion(
+    autorizadorInfo: any,
+    nombreAutorizador: string,
+  ): void {
+    const fechaActual = new Date().toISOString().split('T')[0];
+
+    // Primero, buscar si ya existe un registro para esta combinación
+    const reqBuscar = {
+      bd: this.database,
+      action: 'get',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        where: {
+          requisicion_id: this.requisitionNumber,
+          autorizador_id: autorizadorInfo.id,
+        },
+      },
+    };
+
+    this.apiService.postPO(reqBuscar).subscribe({
+      next: (res: any) => {
+        if (res.result && res.result.length > 0) {
+          // Ya existe un registro, actualizar la fecha de petición
+          const registroId = res.result[0].id;
+          this.actualizarRegistroAutorizacion(registroId, fechaActual);
+        } else {
+          // Crear nuevo registro
+          this.crearNuevoRegistroAutorizacion(
+            autorizadorInfo,
+            fechaActual,
+            nombreAutorizador,
+          );
+        }
+      },
+      error: (err) => {
+        console.error('Error al buscar registro de autorización:', err);
+        // Crear nuevo registro como fallback
+        this.crearNuevoRegistroAutorizacion(
+          autorizadorInfo,
+          fechaActual,
+          nombreAutorizador,
+        );
+      },
+    });
+  }
+
+  private crearNuevoRegistroAutorizacion(
+    autorizadorInfo: any,
+    fechaActual: string,
+    nombreAutorizador: string,
+  ): void {
+    const autorizacionData = {
+      bd: this.database,
+      action: 'create',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        attributes: {
+          requisicion_id: this.requisitionNumber,
+          solicitante_id: this.idUser,
+          autorizador_id: autorizadorInfo.id,
+          nombre_autorizador: nombreAutorizador,
+          fecha_peticion: fechaActual,
+        },
+      },
+    };
+
+    this.apiService.postPO(autorizacionData).subscribe({
+      next: (response: any) => {
+        console.log('Nuevo registro de autorización creado:', response);
+      },
+      error: (err) => {
+        console.error('Error al crear registro de autorización:', err);
+      },
+    });
+  }
+
+  private actualizarRegistroAutorizacion(
+    registroId: number,
+    fechaActual: string,
+  ): void {
+    const reqActualizar = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        attributes: {
+          fecha_peticion: fechaActual,
+          updated_at: fechaActual,
+        },
+        where: {
+          id: registroId,
+        },
+      },
+    };
+
+    this.apiService.postPO(reqActualizar).subscribe({
+      next: (response: any) => {
+        console.log('Registro de autorización actualizado:', response);
+      },
+      error: (err) => {
+        console.error('Error al actualizar registro de autorización:', err);
+      },
+    });
+  }
+
+  // Agrega este método en la sección de métodos de utilidad (alrededor de la línea donde están otros métodos auxiliares)
+  private obtenerSiglas(nombreCompleto: string): string {
+    if (!nombreCompleto) return '';
+
+    // Eliminar títulos como "ING.", "ARQ.", "LIC.", etc.
+    const sinTitulos = nombreCompleto
+      .replace(/\b(ING\.|ARQ\.|LIC\.|MTRO\.|DR\.|DRA\.|CP\.|M\.|C\.)\s*/gi, '')
+      .trim();
+
+    // Separar por espacios y tomar la primera letra de cada palabra
+    const palabras = sinTitulos.split(/\s+/);
+
+    // Tomar máximo 3 letras (para nombres como "Jose Daniel Ortiz Guardian" sería "JDO")
+    const siglas = palabras
+      .slice(0, 4) // Limitar a 4 palabras máximo
+      .map((palabra) => palabra.charAt(0).toUpperCase())
+      .join('');
+
+    return siglas;
+  }
+
+  guardarEdicion(): void {
+    if (!this.selectedRequisicion) {
+      Swal.fire(
+        'Advertencia',
+        'No hay una requisición seleccionada',
+        'warning',
+      );
+      return;
+    }
+
+    if (this.selectedRequisicion.validated === 1) {
+      Swal.fire(
+        'No permitido',
+        'La requisición ya está validada y no se puede editar.',
+        'error',
+      );
+      return;
+    }
+
+    this.spinner.show();
+
+    const attributes: any = {
+      requireddate: this.requiredDate,
+      fijo: this.esFijo ? 1 : 0,
+      variable: this.esVariable ? 1 : 0,
+      observations: this.observaciones,
+      stage: this.stage,
+    };
+
+    if (this.receivedBy && this.receivedBy.trim() !== '') {
+      attributes.receivedby = this.receivedBy;
+    }
+
+    if (this.receivedData && this.receivedData.trim() !== '') {
+      attributes.receiveddate = this.receivedData;
+    }
+
+    const req = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisition',
+      opts: {
+        attributes: attributes,
+        where: {
+          name: this.requisitionNumber,
+        },
+      },
+    };
+
+    // console.log('Guardando edición de requisición:', req);
+
+    this.apiService.postPO(req).subscribe({
+      next: (response) => {
+        // console.log('Respuesta del servidor:', response);
+        this.spinner.hide();
+
+        this.selectedRequisicion.requireddate = this.requiredDate;
+        this.selectedRequisicion.fijo = this.esFijo ? 1 : 0;
+        this.selectedRequisicion.variable = this.esVariable ? 1 : 0;
+        if (this.receivedBy)
+          this.selectedRequisicion.receivedby = this.receivedBy;
+        if (this.receivedData)
+          this.selectedRequisicion.receiveddate = this.receivedData;
+        this.selectedRequisicion.observations = this.observaciones;
+        this.selectedRequisicion.stage = this.stage;
+
+        Swal.fire({
+          title: '¡Guardado!',
+          text: 'Los cambios se han guardado correctamente.',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false,
+          toast: true,
+          position: 'top-end',
+        });
+      },
+      error: (err) => {
+        console.error('Error al guardar edición:', err);
+        this.spinner.hide();
+        Swal.fire('Error', 'No se pudieron guardar los cambios', 'error');
+      },
+    });
   }
 }

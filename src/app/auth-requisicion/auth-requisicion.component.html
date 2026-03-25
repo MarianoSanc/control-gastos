@@ -1,0 +1,137 @@
+<div class="container content">
+  <div class="mt-5">
+    <div class="record">
+      <div class="edit" data-scope="edit-requisicion">
+        <div class="row col-sm-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <h2>Autorizar Requisición</h2>
+          </div>
+          <br />
+        </div>
+
+        <div class="row">
+          <div class="left col-md-12">
+            <div class="form-group contenedor p-3">
+              <div class="row g-3">
+                <div class="cell col-sm-6 form-group mb-3">
+                  <label class="control-label text-start">
+                    <span class="label-text"
+                      >Número de Requisición
+                      <span style="color: red">*</span></span
+                    >
+                  </label>
+                  <div class="field">
+                    <select
+                      class="main-element form-control resaltar"
+                      [(ngModel)]="selectedRequisicion"
+                      (change)="onRequisicionSeleccionada()"
+                      required
+                    >
+                      <option value="">Seleccione...</option>
+                      <option
+                        *ngFor="let req of requisicionesDisponibles"
+                        [ngValue]="req"
+                      >
+                        {{ req.requisitionnumber }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="cell col-sm-6 form-group mt-3">
+                  <label class="control-label">
+                    <span class="label-text">Fecha Requerida</span>
+                  </label>
+                  <div class="field">
+                    <input
+                      type="date"
+                      class="main-element form-control resaltar"
+                      [(ngModel)]="requiredDate"
+                      disabled
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Detalles de la requisición -->
+              <div class="row mt-5" *ngIf="selectedRequisicion">
+                <h5 class="text-start">Detalles de la Requisición</h5>
+
+                <table class="minimalistBlack mt-3">
+                  <thead>
+                    <tr>
+                      <th colspan="4">DESCRIPCIÓN DE INSUMOS REQUERIDOS</th>
+                      <th>SOLICITADO POR:</th>
+                      <th>PROYECTO</th>
+                      <th>COSTO APROX.</th>
+                    </tr>
+                    <tr>
+                      <th style="width: 80px">PART.</th>
+                      <th style="width: 80px">CANT.</th>
+                      <th style="width: 100px">UNIDAD</th>
+                      <th style="width: 300px">DESCRIPCIÓN</th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                      <th class="sub-header"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      *ngFor="let item of items"
+                      class="hoverable-row justificar no-hover"
+                    >
+                      <td>{{ item.item }}</td>
+                      <td>{{ item.qty }}</td>
+                      <td>{{ item.unit }}</td>
+                      <td>{{ item.description }}</td>
+                      <td>{{ item.requester }}</td>
+                      <td>{{ item.projectName }}</td>
+                      <td>{{ item.estimatedPrice | currency }}</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="5" class="bg-primary border-none"></td>
+                      <td>
+                        <b>Total:</b>
+                      </td>
+                      <td>
+                        {{ calcularTotal() | currency }}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <!-- Observaciones existentes -->
+                <div class="row mt-4" *ngIf="observaciones">
+                  <div class="cell form-group">
+                    <label class="control-label">
+                      <span class="label-text">Observaciones</span>
+                    </label>
+                    <div class="alert alert-light border p-3">
+                      <pre style="white-space: pre-wrap; margin: 0">{{
+                        observaciones
+                      }}</pre>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Botón de autorización -->
+                <div class="d-flex justify-content-end mt-4">
+                  <button
+                    (click)="autorizarRequisicion()"
+                    class="btn btn-success btn-enviar"
+                    [disabled]="!formValido()"
+                  >
+                    <i class="bi bi-check-circle me-2"></i>
+                    Autorizar Requisición
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

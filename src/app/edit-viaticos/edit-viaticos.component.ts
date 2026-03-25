@@ -120,7 +120,7 @@ export class EditViaticosComponent implements OnInit {
   constructor(
     private apiService: ApiService,
     private http: HttpClient,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
@@ -154,6 +154,8 @@ export class EditViaticosComponent implements OnInit {
       '63c704bfb9c9d8482',
       '67ec0e276c5faa696',
       '683dd82ec9cc4f102',
+      '660b28b7d4b177532',
+      '662fb9d89d7d74053',
     ];
 
     const req = {
@@ -244,7 +246,7 @@ export class EditViaticosComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron cargar los items del viático',
-          'error'
+          'error',
         );
       });
   }
@@ -283,7 +285,7 @@ export class EditViaticosComponent implements OnInit {
       '';
 
     this.viaticoSolicitanteSelected = this.usuarios.filter(
-      (u) => u.fullName === this.viaticoSolicitante
+      (u) => u.fullName === this.viaticoSolicitante,
     );
 
     this.configurarProyectoSeleccionado();
@@ -310,7 +312,7 @@ export class EditViaticosComponent implements OnInit {
       // Intentar cargar desde personas_detalle (formato JSON)
       if (this.selectedRequisicion.personas_detalle) {
         const personasDetalle = JSON.parse(
-          this.selectedRequisicion.personas_detalle
+          this.selectedRequisicion.personas_detalle,
         );
         this.personasSeleccionadas = [];
 
@@ -318,7 +320,7 @@ export class EditViaticosComponent implements OnInit {
           const usuarioEncontrado = this.usuarios.find(
             (u) =>
               u.no_nomina === persona.usuario_id ||
-              u.fullName === persona.nombre_completo
+              u.fullName === persona.nombre_completo,
           );
 
           if (usuarioEncontrado) {
@@ -335,7 +337,7 @@ export class EditViaticosComponent implements OnInit {
 
         personasArray.forEach((nombre: string, index: number) => {
           const usuarioEncontrado = this.usuarios.find(
-            (u) => u.fullName === nombre
+            (u) => u.fullName === nombre,
           );
 
           if (usuarioEncontrado) {
@@ -367,7 +369,7 @@ export class EditViaticosComponent implements OnInit {
     } else {
       this.personasSeleccionadas = this.personasSeleccionadas.slice(
         0,
-        nuevoNumero
+        nuevoNumero,
       );
     }
 
@@ -416,7 +418,7 @@ export class EditViaticosComponent implements OnInit {
     }
 
     this.viaticoProyectoSelected = proyectos.filter(
-      (p) => p.id && p.id.toString() === proyectoId
+      (p) => p.id && p.id.toString() === proyectoId,
     );
 
     if (this.viaticoProyectoSelected.length === 0) {
@@ -424,7 +426,7 @@ export class EditViaticosComponent implements OnInit {
         (p) =>
           p.name === proyectoName ||
           p.nombre === proyectoName ||
-          (p.id && p.id.toString() === proyectoName)
+          (p.id && p.id.toString() === proyectoName),
       );
     }
   }
@@ -572,7 +574,7 @@ export class EditViaticosComponent implements OnInit {
           Swal.fire(
             'Error',
             'No se pudieron cargar los items del viático',
-            'error'
+            'error',
           );
           reject(err);
         },
@@ -649,7 +651,7 @@ export class EditViaticosComponent implements OnInit {
       Swal.fire(
         'Advertencia',
         'No se pueden agregar más de 20 ítems',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -659,7 +661,7 @@ export class EditViaticosComponent implements OnInit {
         Swal.fire(
           'Atención',
           'Por favor ingrese la descripción del gasto',
-          'warning'
+          'warning',
         );
         return;
       }
@@ -788,7 +790,7 @@ export class EditViaticosComponent implements OnInit {
     }
 
     this.itemRequesterSelected = this.usuarios.filter(
-      (u) => u.fullName === item.requester
+      (u) => u.fullName === item.requester,
     );
 
     this.itemProyectoPHSeleccionado = null;
@@ -802,17 +804,17 @@ export class EditViaticosComponent implements OnInit {
     switch (item.tipoProyecto) {
       case 'PH':
         this.itemProyectoPHSeleccionado = this.proyectosPH.filter(
-          (p) => p.id?.toString() === proyectoId
+          (p) => p.id?.toString() === proyectoId,
         );
         break;
       case 'PC':
         this.itemProyectoPCSeleccionado = this.proyectosPC.filter(
-          (p) => p.id?.toString() === proyectoId
+          (p) => p.id?.toString() === proyectoId,
         );
         break;
       case 'PO':
         this.itemProyectoPOSeleccionado = this.proyectosPO.filter(
-          (p) => p.id?.toString() === proyectoId
+          (p) => p.id?.toString() === proyectoId,
         );
         break;
     }
@@ -948,7 +950,7 @@ export class EditViaticosComponent implements OnInit {
       }
 
       const documentosDelMismoTipo = this.itemDocumentos[itemIndex].filter(
-        (doc) => doc.tipoDocumento === tipoDocumento
+        (doc) => doc.tipoDocumento === tipoDocumento,
       );
 
       const documentosCargadosDelMismoTipo = (
@@ -968,7 +970,7 @@ export class EditViaticosComponent implements OnInit {
           Swal.fire(
             'Error',
             `El archivo ${file.name} no es un PDF o imagen válido`,
-            'error'
+            'error',
           );
           continue;
         }
@@ -977,14 +979,14 @@ export class EditViaticosComponent implements OnInit {
           (doc) =>
             doc.file &&
             doc.file.name === file.name &&
-            doc.file.size === file.size
+            doc.file.size === file.size,
         );
 
         if (archivoExistente) {
           Swal.fire(
             'Advertencia',
             `El archivo ${file.name} ya ha sido seleccionado`,
-            'warning'
+            'warning',
           );
           continue;
         }
@@ -997,7 +999,7 @@ export class EditViaticosComponent implements OnInit {
           const fileId = `${tipoDocumento}_${numeroSecuencial}_${itemIndex}_${requisicionId}`;
 
           const documentoExistente = this.itemDocumentos[itemIndex].find(
-            (doc) => doc.fileId === fileId
+            (doc) => doc.fileId === fileId,
           );
 
           if (!documentoExistente) {
@@ -1078,7 +1080,7 @@ export class EditViaticosComponent implements OnInit {
       }
 
       const documentosDelMismoTipo = this.itemDocumentos[itemIndex].filter(
-        (doc) => doc.tipoDocumento === tipoDocumento
+        (doc) => doc.tipoDocumento === tipoDocumento,
       );
 
       const documentosCargadosDelMismoTipo = (
@@ -1099,7 +1101,7 @@ export class EditViaticosComponent implements OnInit {
           (doc) =>
             doc.file &&
             doc.file.name === file.name &&
-            doc.file.size === file.size
+            doc.file.size === file.size,
         );
 
         if (archivoExistente) {
@@ -1118,7 +1120,7 @@ export class EditViaticosComponent implements OnInit {
           const fileId = `${tipoDocumento}_${numeroSecuencial}_${itemIndex}_${requisicionId}`;
 
           const documentoExistente = this.itemDocumentos[itemIndex].find(
-            (doc) => doc.fileId === fileId
+            (doc) => doc.fileId === fileId,
           );
 
           if (!documentoExistente) {
@@ -1174,7 +1176,7 @@ export class EditViaticosComponent implements OnInit {
   eliminarDocumentoItem(
     itemIndex: number,
     docIndex: number,
-    esDocumentoCargado: boolean = false
+    esDocumentoCargado: boolean = false,
   ): void {
     if (esDocumentoCargado) {
       const documento = this.documentosCargados[itemIndex][docIndex];
@@ -1223,7 +1225,7 @@ export class EditViaticosComponent implements OnInit {
     itemIndex: number,
     docIndex: number,
     aclaracion: string,
-    esDocumentoCargado: boolean = false
+    esDocumentoCargado: boolean = false,
   ): void {
     if (!this.aclaracionesPorDocumento[itemIndex]) {
       this.aclaracionesPorDocumento[itemIndex] = {};
@@ -1279,7 +1281,7 @@ export class EditViaticosComponent implements OnInit {
         Swal.fire(
           'Atención',
           'Por favor ingrese la descripción del gasto',
-          'warning'
+          'warning',
         );
         return;
       }
@@ -1346,7 +1348,7 @@ export class EditViaticosComponent implements OnInit {
               this.apiService.postPO(reqActualizar).subscribe({
                 next: () => {
                   console.log(
-                    'Aclaraciones actualizadas correctamente para documento cargado'
+                    'Aclaraciones actualizadas correctamente para documento cargado',
                   );
                 },
                 error: (err) => {
@@ -1355,7 +1357,7 @@ export class EditViaticosComponent implements OnInit {
               });
             }
           }
-        }
+        },
       );
     }
 
@@ -1449,7 +1451,7 @@ export class EditViaticosComponent implements OnInit {
       const personasCompletas =
         this.personasSeleccionadas.length === this.numeroPersonas &&
         this.personasSeleccionadas.every(
-          (seleccion) => seleccion && seleccion.length > 0
+          (seleccion) => seleccion && seleccion.length > 0,
         );
       const viaticoValido = !!(
         this.numeroPersonas > 0 &&
@@ -1483,7 +1485,7 @@ export class EditViaticosComponent implements OnInit {
       const personasCompletas =
         this.personasSeleccionadas.length === this.numeroPersonas &&
         this.personasSeleccionadas.every(
-          (seleccion) => seleccion && seleccion.length > 0
+          (seleccion) => seleccion && seleccion.length > 0,
         );
       return (
         commonValid &&
@@ -1623,7 +1625,7 @@ export class EditViaticosComponent implements OnInit {
 
   private actualizarItemsViatico(
     viaticoData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const reqDeleteItems = {
       bd: this.database,
@@ -1647,7 +1649,7 @@ export class EditViaticosComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron actualizar los items de la bitácora',
-          'error'
+          'error',
         );
       },
     });
@@ -1655,7 +1657,7 @@ export class EditViaticosComponent implements OnInit {
 
   private crearItemsViatico(
     viaticoData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const itemsData = viaticoData.items.map((item: any) => ({
       viatico_id: viaticoData.viatico_number,
@@ -1689,7 +1691,7 @@ export class EditViaticosComponent implements OnInit {
             requisition_number: viaticoData.viatico_number,
             items: viaticoData.items,
           },
-          completarDespues
+          completarDespues,
         );
       },
       error: (err) => {
@@ -1697,7 +1699,7 @@ export class EditViaticosComponent implements OnInit {
         Swal.fire(
           'Error',
           'No se pudieron guardar los items de la bitácora',
-          'error'
+          'error',
         );
       },
     });
@@ -1754,7 +1756,7 @@ export class EditViaticosComponent implements OnInit {
 
   private actualizarItems(
     requisicionData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const reqDeleteItems = {
       bd: this.database,
@@ -1782,7 +1784,7 @@ export class EditViaticosComponent implements OnInit {
 
   private crearItems(
     requisicionData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): void {
     const itemsData = requisicionData.items.map((item: any) => ({
       viatico_id: requisicionData.requisition_number,
@@ -1833,7 +1835,7 @@ export class EditViaticosComponent implements OnInit {
     Swal.fire(
       '¡Guardado!',
       'Los cambios se han guardado correctamente.',
-      'success'
+      'success',
     );
     Object.keys(this.itemDocumentos).forEach((key) => {
       this.itemDocumentos[parseInt(key)] = [];
@@ -2053,7 +2055,7 @@ export class EditViaticosComponent implements OnInit {
           '¡Completado!',
           (this.isViatico ? 'Viático' : 'Requisición') +
             ' marcado como completado correctamente.',
-          'success'
+          'success',
         );
 
         this.cargarRequisicionesDisponibles();
@@ -2069,7 +2071,7 @@ export class EditViaticosComponent implements OnInit {
 
   private async subirDocumentosItems(
     requisicionData: any,
-    completarDespues: boolean = false
+    completarDespues: boolean = false,
   ): Promise<void> {
     const documentosParaSubir: any[] = [];
     const requisicionNumber = this.isViatico
@@ -2111,7 +2113,7 @@ export class EditViaticosComponent implements OnInit {
       html: this.crearHtmlProgreso(
         0,
         documentosParaSubir.length,
-        'Iniciando...'
+        'Iniciando...',
       ),
       allowOutsideClick: false,
       showConfirmButton: false,
@@ -2121,15 +2123,14 @@ export class EditViaticosComponent implements OnInit {
     });
 
     try {
-      const resultados = await this.subirDocumentosUnoPorUno(
-        documentosParaSubir
-      );
+      const resultados =
+        await this.subirDocumentosUnoPorUno(documentosParaSubir);
 
       this.limpiarDocumentosTemporales();
 
       const subidaExitosa = await this.mostrarResultadoFinal(
         resultados,
-        documentosParaSubir.length
+        documentosParaSubir.length,
       );
 
       if (completarDespues) {
@@ -2155,7 +2156,7 @@ export class EditViaticosComponent implements OnInit {
       Swal.fire(
         'Error',
         'Ocurrió un error inesperado al subir los documentos',
-        'error'
+        'error',
       );
 
       if (completarDespues) {
@@ -2188,14 +2189,14 @@ export class EditViaticosComponent implements OnInit {
           html: this.crearHtmlProgreso(
             numeroDocumento,
             totalDocumentos,
-            doc.name
+            doc.name,
           ),
         });
 
         console.log(
           `Subiendo documento ${numeroDocumento}/${totalDocumentos}: ${
             doc.name
-          } (${this.formatearBytes(doc.size)})`
+          } (${this.formatearBytes(doc.size)})`,
         );
 
         await this.subirDocumentoIndividual(doc, i);
@@ -2244,7 +2245,7 @@ export class EditViaticosComponent implements OnInit {
       ) {
         formData.append(
           'aclaraciones',
-          this.aclaracionesPorDocumento[itemNumber][docIndex] || ''
+          this.aclaracionesPorDocumento[itemNumber][docIndex] || '',
         );
       }
 
@@ -2253,7 +2254,7 @@ export class EditViaticosComponent implements OnInit {
       if (item && this.itemRequiereAclaraciones(item)) {
         const itemNumber = doc.item_number;
         const docIndex = this.itemDocumentos[itemNumber]?.findIndex(
-          (d) => d.fileId === doc.fileId
+          (d) => d.fileId === doc.fileId,
         );
         if (
           docIndex !== -1 &&
@@ -2261,7 +2262,7 @@ export class EditViaticosComponent implements OnInit {
         ) {
           formData.append(
             'aclaraciones',
-            this.aclaracionesPorDocumento[itemNumber][docIndex] || ''
+            this.aclaracionesPorDocumento[itemNumber][docIndex] || '',
           );
         }
       }
@@ -2288,7 +2289,7 @@ export class EditViaticosComponent implements OnInit {
   private crearHtmlProgreso(
     actual: number,
     total: number,
-    nombreArchivo: string
+    nombreArchivo: string,
   ): string {
     const porcentaje = total > 0 ? Math.round((actual / total) * 100) : 0;
     return `
@@ -2315,7 +2316,7 @@ export class EditViaticosComponent implements OnInit {
 
   private async mostrarResultadoFinal(
     resultados: { exitosos: any[]; fallidos: { doc: any; error: any }[] },
-    totalDocumentos: number
+    totalDocumentos: number,
   ): Promise<boolean> {
     if (resultados.fallidos.length === 0) {
       await Swal.fire({
@@ -2358,7 +2359,7 @@ export class EditViaticosComponent implements OnInit {
             ${resultados.fallidos
               .map(
                 (f) =>
-                  `<li><small><strong>${f.doc.name}</strong>: ${f.error}</small></li>`
+                  `<li><small><strong>${f.doc.name}</strong>: ${f.error}</small></li>`,
               )
               .join('')}
           </ul>
@@ -2437,7 +2438,7 @@ export class EditViaticosComponent implements OnInit {
       Swal.fire(
         'Error',
         'Por favor selecciona un archivo PDF o imagen válido',
-        'error'
+        'error',
       );
     }
   }
@@ -2447,7 +2448,7 @@ export class EditViaticosComponent implements OnInit {
       Swal.fire(
         'Advertencia',
         'Ya existe un documento adjunto. Elimínelo primero para subir uno nuevo.',
-        'warning'
+        'warning',
       );
       return;
     }
@@ -2574,7 +2575,7 @@ export class EditViaticosComponent implements OnInit {
             this.pdfs = [];
             console.warn(
               'No se encontró el documento principal con el nombre esperado:',
-              this.requisitionNumber
+              this.requisitionNumber,
             );
           }
           this.checkForChanges();

@@ -109,6 +109,7 @@
                         step="0.01"
                         class="main-element form-control resaltar"
                         [(ngModel)]="viaticoPresupuesto"
+                        (blur)="redondearSaldoInicial()"
                         min="0"
                       />
                     </div>

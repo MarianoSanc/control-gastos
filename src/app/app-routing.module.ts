@@ -7,6 +7,7 @@ import { ValRequisicionComponent } from './val-requisicion/val-requisicion.compo
 import { ViaticosComponent } from './viaticos/viaticos.component';
 import { EditViaticosComponent } from './edit-viaticos/edit-viaticos.component';
 import { ValViaticosComponent } from './val-viaticos/val-viaticos.component';
+import { AuthRequisicionComponent } from './auth-requisicion/auth-requisicion.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'registerPO', pathMatch: 'full' },
@@ -17,6 +18,7 @@ const routes: Routes = [
   { path: 'viaticos', component: ViaticosComponent },
   { path: 'edit-viaticos', component: EditViaticosComponent },
   { path: 'val-viaticos', component: ValViaticosComponent },
+  { path: 'auth-requisicion', component: AuthRequisicionComponent },
 ];
 
 @NgModule({
