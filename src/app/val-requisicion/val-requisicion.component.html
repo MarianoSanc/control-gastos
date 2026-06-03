@@ -423,18 +423,18 @@
                 <div class="d-flex justify-content-end mt-4">
                   <div class="btn-group gap-3">
                     <!-- Botón Generar Word -->
-                    <button
+                    <!-- <button
                       (click)="generarDocumentoWord()"
                       class="btn btn-primary btn-enviar"
                       [disabled]="!puedeGenerarWord()"
                       title="Generar documento Word de la requisición validada"
                     >
                       <i class="bi bi-file-earmark-word me-2"></i>Generar Word
-                    </button>
+                    </button> -->
 
                     <button
                       (click)="guardarEdicion()"
-                      class="btn btn-outline-primary btn-enviar"
+                      class="btn btn-primary btn-enviar"
                       [disabled]="
                         !selectedRequisicion ||
                         selectedRequisicion?.validated === 1
@@ -808,7 +808,7 @@
                     class="badge ms-2"
                     [ngClass]="{
                       'bg-success': getTipoDocumento(doc) === 'Factura',
-                      'bg-secondary': getTipoDocumento(doc) !== 'Factura'
+                      'bg-secondary': getTipoDocumento(doc) !== 'Factura',
                     }"
                   >
                     {{ getTipoDocumento(doc) }}
@@ -857,7 +857,7 @@
                     class="badge ms-2"
                     [ngClass]="{
                       'bg-success': doc.tipoDocumento === 'Factura',
-                      'bg-secondary': doc.tipoDocumento !== 'Factura'
+                      'bg-secondary': doc.tipoDocumento !== 'Factura',
                     }"
                   >
                     {{ doc.tipoDocumento || "Otro" }}

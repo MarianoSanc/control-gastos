@@ -150,16 +150,10 @@ export class ViaticosComponent implements OnInit {
     this.apiService.postPO(req).subscribe({
       next: (res: any) => {
         const movimientos = res.result || [];
-        const anioActual = new Date().getFullYear();
-        let saldo = 30000; // saldo inicial por año
+        let saldo = 0;
 
-        // Filtrar movimientos del año actual y calcular saldo acumulado
-        const movimientosAnioActual = movimientos.filter((m: any) => {
-          const fecha = new Date(m.fecha);
-          return fecha.getFullYear() === anioActual;
-        });
-
-        for (const mov of movimientosAnioActual) {
+        // Sumar todos los movimientos históricos
+        for (const mov of movimientos) {
           saldo += (mov.monto_deposito || 0) - (mov.monto_retiro || 0);
         }
 
@@ -169,7 +163,7 @@ export class ViaticosComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error al cargar saldo del usuario:', err);
-        this.saldoActualUsuario = 30000; // valor por defecto en caso de error
+        this.saldoActualUsuario = 0;
       },
     });
   }
@@ -473,7 +467,7 @@ export class ViaticosComponent implements OnInit {
       this.numeroPersonas > 0 &&
       this.numeroDias > 0 &&
       this.viaticoPresupuesto &&
-      this.viaticoPresupuesto <= this.saldoActualUsuario && // Validar que no exceda el saldo disponible
+      // this.viaticoPresupuesto <= this.saldoActualUsuario &&
       this.viaticoTipoProyecto &&
       this.viaticoProyectoSelected &&
       personasCompletas
@@ -739,8 +733,8 @@ export class ViaticosComponent implements OnInit {
   }
 
   redondearSaldoInicial(): void {
-  if (this.viaticoPresupuesto) {
-    this.viaticoPresupuesto = Math.round(this.viaticoPresupuesto * 100) / 100;
+    if (this.viaticoPresupuesto) {
+      this.viaticoPresupuesto = Math.round(this.viaticoPresupuesto * 100) / 100;
+    }
   }
-}
 }

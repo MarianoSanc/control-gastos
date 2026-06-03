@@ -61,6 +61,9 @@ export class EditViaticosComponent implements OnInit {
   viaticoProyectoSelected: any = null;
   viaticoSolicitanteSelected: any[] = [];
 
+  // Nuevo: saldo actual del usuario solicitante
+  saldoActualUsuario: number = 0;
+
   approvedBy: string = '';
   approvedDate: string = '';
   receivedBy: string = '';
@@ -203,14 +206,54 @@ export class EditViaticosComponent implements OnInit {
     });
   }
 
+  // Nuevo método para obtener saldo actual del usuario
+  private cargarSaldoActualUsuario(usuarioId: string): void {
+    const req = {
+      bd: this.database,
+      action: 'get',
+      table: 'viaticos_saldo',
+      opts: {
+        where: {
+          usuario_id: usuarioId,
+          deleted: 0,
+        },
+        order: { fecha: 'ASC' },
+      },
+    };
+
+    this.apiService.postPO(req).subscribe({
+      next: (res: any) => {
+        const movimientos = res.result || [];
+        let saldo = 0;
+
+        // Suma todos los movimientos (depósitos - retiros) sin importar el año
+        for (const mov of movimientos) {
+          saldo += (mov.monto_deposito || 0) - (mov.monto_retiro || 0);
+        }
+
+        this.saldoActualUsuario = saldo;
+        this.redondearSaldoInicial(); // Redondea a dos decimales
+        this.checkForChanges(); // Actualiza estado de cambios
+      },
+      error: (err) => {
+        console.error('Error al cargar saldo del usuario:', err);
+        this.saldoActualUsuario = 0; // Valor por defecto seguro
+        this.checkForChanges();
+      },
+    });
+  }
+
   onChangeViaticoSolicitante(): void {
     if (
       this.viaticoSolicitanteSelected &&
       this.viaticoSolicitanteSelected.length > 0
     ) {
-      this.viaticoSolicitante = this.viaticoSolicitanteSelected[0].fullName;
+      const usuario = this.viaticoSolicitanteSelected[0];
+      this.viaticoSolicitante = usuario.fullName;
+      this.cargarSaldoActualUsuario(usuario.no_nomina);
     } else {
       this.viaticoSolicitante = '';
+      this.saldoActualUsuario = 0;
     }
     this.checkForChanges();
   }
@@ -287,6 +330,17 @@ export class EditViaticosComponent implements OnInit {
     this.viaticoSolicitanteSelected = this.usuarios.filter(
       (u) => u.fullName === this.viaticoSolicitante,
     );
+
+    // Cargar saldo actual del solicitante original
+    if (
+      this.viaticoSolicitanteSelected &&
+      this.viaticoSolicitanteSelected.length > 0
+    ) {
+      const usuario = this.viaticoSolicitanteSelected[0];
+      this.cargarSaldoActualUsuario(usuario.no_nomina);
+    } else {
+      this.saldoActualUsuario = 0;
+    }
 
     this.configurarProyectoSeleccionado();
 
@@ -2885,5 +2939,11 @@ export class EditViaticosComponent implements OnInit {
     }
 
     return 'Ingrese aclaraciones específicas para este documento...';
+  }
+
+  redondearSaldoInicial(): void {
+    if (this.viaticoPresupuesto) {
+      this.viaticoPresupuesto = Math.round(this.viaticoPresupuesto * 100) / 100;
+    }
   }
 }

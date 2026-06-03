@@ -116,15 +116,23 @@
                   </div>
                 </div>
 
-                <!-- Botón de autorización -->
+                <!-- Botones de autorización y rechazo -->
                 <div class="d-flex justify-content-end mt-4">
                   <button
                     (click)="autorizarRequisicion()"
-                    class="btn btn-success btn-enviar"
+                    class="btn btn-success btn-enviar me-2"
                     [disabled]="!formValido()"
                   >
                     <i class="bi bi-check-circle me-2"></i>
                     Autorizar Requisición
+                  </button>
+                  <button
+                    (click)="rechazarRequisicion()"
+                    class="btn btn-danger btn-enviar"
+                    [disabled]="!formValido()"
+                  >
+                    <i class="bi bi-x-circle me-2"></i>
+                    Rechazar Requisición
                   </button>
                 </div>
               </div>

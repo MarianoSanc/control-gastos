@@ -43,6 +43,16 @@ export class AuthRequisicionComponent implements OnInit {
       id: '65e8ff88e7e09826d',
       nombre: 'Itzel Esquivel',
     },
+    {
+      email: 'rjimenez@hvtest.com.mx',
+      id: '695ec5a682b1f8b4f',
+      nombre: 'Rubén Eduardo Jiménez Serna',
+    },
+    // {
+    //   email: 'abeltran@hvtest.com.mx',
+    //   id: '683dd82ec9cc4f102',
+    //   nombre: 'Alberto Beltrán',
+    // },
   ];
 
   // Datos de la requisición
@@ -60,6 +70,9 @@ export class AuthRequisicionComponent implements OnInit {
 
   // Variables para autorización
   comentarioAutorizacion: string = '';
+
+  // Variables para rechazo
+  motivoRechazo: string = '';
 
   constructor(
     private apiService: ApiService,
@@ -163,6 +176,7 @@ export class AuthRequisicionComponent implements OnInit {
               finalizado: 1,
               autorizado: 0,
               validated: 0,
+              deleted: 0, // Excluir eliminadas
             },
             order: { date_entered: 'DESC' },
           },
@@ -222,6 +236,7 @@ export class AuthRequisicionComponent implements OnInit {
           finalizado: 1,
           autorizado: 0,
           validated: 0,
+          deleted: 0, // Excluir eliminadas
         },
         order: { date_entered: 'DESC' },
       },
@@ -283,7 +298,7 @@ export class AuthRequisicionComponent implements OnInit {
     this.requisitionName = this.selectedRequisicion.requisitionname;
     this.requiredDate = this.selectedRequisicion.requireddate;
     this.observaciones = this.selectedRequisicion.observations || '';
-    this.autorizadoPorNombre = this.selectedRequisicion.approved_by_name || '';
+    // this.autorizadoPorNombre = this.selectedRequisicion.approved_by_name || '';
 
     this.cargarItems();
   }
@@ -590,6 +605,198 @@ export class AuthRequisicionComponent implements OnInit {
     `;
   }
 
+  // ======================== MÉTODOS DE RECHAZO ========================
+
+  rechazarRequisicion(): void {
+    if (!this.selectedRequisicion) {
+      Swal.fire('Error', 'No hay una requisición seleccionada', 'error');
+      return;
+    }
+
+    Swal.fire({
+      title: '¿Rechazar requisición?',
+      text: 'Esta acción marcará la requisición como rechazada y la eliminará lógicamente del sistema. ¿Estás seguro?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, rechazar',
+      cancelButtonText: 'Cancelar',
+      input: 'textarea',
+      inputPlaceholder: 'Motivo del rechazo (obligatorio)',
+      inputValidator: (value) => {
+        if (!value) {
+          return 'Debes especificar un motivo de rechazo';
+        }
+        return null;
+      },
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.motivoRechazo = result.value;
+        this.ejecutarRechazo();
+      }
+    });
+  }
+
+  private ejecutarRechazo(): void {
+    this.spinner.show();
+
+    // 1. Marcar la requisición como eliminada (deleted = 1)
+    const req = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisition',
+      opts: {
+        attributes: {
+          autorizador_id: null,
+        },
+        where: {
+          requisitionnumber: this.requisitionNumber,
+        },
+      },
+    };
+
+    // 2. Actualizar la tabla de autorizaciones (marcar como rechazada)
+    const authUpdate = {
+      bd: this.database,
+      action: 'update',
+      table: 'requisicion_autorizaciones',
+      opts: {
+        attributes: {
+          deleted: 1,
+          fecha_autorizacion: this.fechaAutorizacion,
+        },
+        where: {
+          requisicion_id: this.requisitionNumber,
+          autorizador_id: this.idUser,
+        },
+      },
+    };
+
+    // Ejecutar ambas actualizaciones
+    this.apiService.postPO(req).subscribe({
+      next: () => {
+        this.apiService.postPO(authUpdate).subscribe({
+          next: () => {
+            this.spinner.hide();
+            this.enviarCorreoRechazo();
+            Swal.fire({
+              title: 'Rechazada',
+              text: 'La requisición ha sido rechazada y eliminada del sistema.',
+              icon: 'success',
+              confirmButtonText: 'OK',
+            }).then(() => {
+              this.cargarRequisicionesDisponibles();
+              this.resetearFormulario();
+            });
+          },
+          error: (err) => {
+            console.error('Error al actualizar autorización:', err);
+            this.spinner.hide();
+            Swal.fire(
+              'Error',
+              'No se pudo registrar el rechazo en la tabla de autorizaciones',
+              'error',
+            );
+          },
+        });
+      },
+      error: (err) => {
+        console.error('Error al rechazar requisición:', err);
+        this.spinner.hide();
+        Swal.fire('Error', 'No se pudo rechazar la requisición', 'error');
+      },
+    });
+  }
+
+  private enviarCorreoRechazo(): void {
+    const solicitante = this.items.length > 0 ? this.items[0].requester : '';
+    if (!solicitante) {
+      console.warn('No se pudo enviar correo: solicitante no encontrado');
+      return;
+    }
+
+    this.destinatariosCorreo.forEach((destinatario) => {
+      const cuerpoCorreo = this.generarCuerpoCorreoRechazo(
+        destinatario.id,
+        destinatario.nombre,
+      );
+
+      const mailData = {
+        from: 'notificacion_sistemas@hvtest.com.mx',
+        name: 'HV Notificación de Rechazo',
+        subject: `Requisición ${this.requisitionNumber} - Rechazada`,
+        body: cuerpoCorreo,
+        correos: [
+          {
+            email: destinatario.email,
+            name: destinatario.nombre,
+          },
+        ],
+      };
+
+      this.http
+        .post(Global.URLRequisicion + 'mailAutorizar.php', mailData)
+        .subscribe({
+          error: (err) =>
+            console.error(`Error al enviar correo de rechazo:`, err),
+        });
+    });
+  }
+
+  private generarCuerpoCorreoRechazo(
+    idDestinatario: string,
+    nombreDestinatario: string,
+  ): string {
+    return `
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <title>Requisición Rechazada</title>
+        <style>
+            body { font-family: Arial, sans-serif; background-color: #ffffff; margin: 0; padding: 0; }
+            .container { max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background-color: #ffffff; }
+            .header { background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+            .details-section { background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0; border: 1px solid #dee2e6; }
+            .badge { display: inline-block; padding: 5px 10px; border-radius: 4px; background-color: #dc3545; color: white; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; }
+            .button { display: inline-block; padding: 10px 20px; background-color: #dc3545; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h2>❌ Requisición Rechazada - ${this.requisitionNumber}</h2>
+                <p><strong>Fecha de rechazo:</strong> ${this.fechaAutorizacion}</p>
+                <p><strong>Rechazado por:</strong> ${this.autorizadoPorNombre}</p>
+                <p><strong>Motivo:</strong> ${this.motivoRechazo}</p>
+            </div>
+            <div class="details-section">
+                <h4>Detalles de la requisición:</h4>
+                <p><strong>Número:</strong> ${this.requisitionNumber}</p>
+                <p><strong>Fecha requerida:</strong> ${this.requiredDate}</p>
+                <p><strong>Total:</strong> ${this.calcularTotal().toLocaleString(
+                  'es-MX',
+                  {
+                    style: 'currency',
+                    currency: 'MXN',
+                  },
+                )}</p>
+                <p><strong>Cantidad de ítems:</strong> ${this.items.length}</p>
+                <p><strong>Estado:</strong> <span class="badge">RECHAZADA</span></p>
+            </div>
+            <p style="margin-top: 20px; font-size: 0.9em; color: #6c757d;">
+                Este es un mensaje automático, por favor no responder.
+            </p>
+        </div>
+    </body>
+    </html>
+    `;
+  }
+
+  // ======================== FIN MÉTODOS DE RECHAZO ========================
+
   private resetearFormulario(): void {
     this.selectedRequisicion = null;
     this.requisitionNumber = '';
@@ -598,6 +805,7 @@ export class AuthRequisicionComponent implements OnInit {
     this.observaciones = '';
     this.items = [];
     this.comentarioAutorizacion = '';
+    this.motivoRechazo = '';
   }
 
   formValido(): boolean {
