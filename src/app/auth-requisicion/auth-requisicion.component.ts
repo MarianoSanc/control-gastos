@@ -378,7 +378,7 @@ export class AuthRequisicionComponent implements OnInit {
       opts: {
         attributes: {
           autorizado: 1,
-          approved_by: this.autorizadoPor,
+          approved_by_id: this.autorizadoPor,
           approvedby: this.autorizadoPor,
           approveddate: this.fechaAutorizacion,
         },

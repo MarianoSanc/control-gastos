@@ -808,7 +808,7 @@
                     class="badge ms-2"
                     [ngClass]="{
                       'bg-success': getTipoDocumento(doc) === 'Factura',
-                      'bg-secondary': getTipoDocumento(doc) !== 'Factura',
+                      'bg-secondary': getTipoDocumento(doc) !== 'Factura'
                     }"
                   >
                     {{ getTipoDocumento(doc) }}
@@ -857,7 +857,7 @@
                     class="badge ms-2"
                     [ngClass]="{
                       'bg-success': doc.tipoDocumento === 'Factura',
-                      'bg-secondary': doc.tipoDocumento !== 'Factura',
+                      'bg-secondary': doc.tipoDocumento !== 'Factura'
                     }"
                   >
                     {{ doc.tipoDocumento || "Otro" }}

@@ -3273,6 +3273,8 @@ export class ValRequisicionComponent implements OnInit {
       pdfs: this.pdfs,
     };
 
+    const fechaActual = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
     const reqPrincipal = {
       bd: this.database,
       action: 'update',
@@ -3290,8 +3292,10 @@ export class ValRequisicionComponent implements OnInit {
           total_final: requisicionData.totalFinal,
           assigned_user_id: requisicionData.assigned_by_id,
           validated: 1,
+          stage: 'Finalized',
           fijo: this.esFijo ? 1 : 0,
           variable: this.esVariable ? 1 : 0,
+          validation_date: fechaActual,
         },
         where: {
           name: requisicionData.requisition_number,
