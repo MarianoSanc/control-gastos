@@ -6,7 +6,7 @@ export class Global {
     ? 'http://192.168.1.201:81/xml_cfdi/api/'
     : 'http://26.187.160.72:81/xml_cfdi/api/';
   public static URLRequisicion: string = window.location.host.includes(
-    '192.168.1'
+    '192.168.1',
   )
     ? 'http://192.168.1.201:81/requisiciones/api/'
     : 'http://26.187.160.72:81/requisiciones/api/';

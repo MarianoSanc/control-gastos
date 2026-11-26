@@ -1,3 +1,6 @@
+import { firstValueFrom } from 'rxjs';
+import { ComprobantesService } from '../shared/viaticos/comprobantes.service';
+import { ComprobanteGasto, comprobanteCompleto, dinero, efectoMovimientoSaldo, normalizarComprobante, numeroPartida, resumenGastos } from '../shared/viaticos/viaticos-comprobantes';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -16,6 +19,22 @@ import { IDropdownSettings } from 'ng-multiselect-dropdown';
 })
 export class EditViaticosComponent implements OnInit {
   idUser: any;
+  leyendoXml = false;
+  isSaving = false;
+  cargandoComprobantes = false;
+  errorCargaComprobantes = false;
+  recargarComprobantes(): void { this.cargarDocumentosDeTodosLosItems(); }
+  private comprobantesModificados = false;
+  get resumen() { return resumenGastos(this.items, this.documentosCargados); }
+  alCambiarComprobantes(): void {
+    this.comprobantesModificados = true;
+    const docs = (this.documentosCargados[this.selectedItem?.item] || []).filter((doc: ComprobanteGasto) => !doc.deleted);
+    if (this.selectedItem && docs.length && docs.every((doc: ComprobanteGasto) => Number(doc.total) > 0)) {
+      this.selectedItem.total = this.selectedItem.estimatedPrice = dinero(docs.reduce((sum: number, doc: ComprobanteGasto) => sum + Number(doc.total), 0));
+      this.editedItem.estimatedPrice = this.selectedItem.estimatedPrice;
+    }
+    this.checkForChanges();
+  }
 
   isTesting: boolean = false;
   database: string = this.isTesting ? 'prueba' : 'hvtest2';
@@ -124,6 +143,7 @@ export class EditViaticosComponent implements OnInit {
     private apiService: ApiService,
     private http: HttpClient,
     private route: ActivatedRoute,
+    private comprobantesService: ComprobantesService,
   ) {}
 
   ngOnInit(): void {
@@ -228,7 +248,7 @@ export class EditViaticosComponent implements OnInit {
 
         // Suma todos los movimientos (depósitos - retiros) sin importar el año
         for (const mov of movimientos) {
-          saldo += (mov.monto_deposito || 0) - (mov.monto_retiro || 0);
+          saldo = dinero(saldo + efectoMovimientoSaldo(mov));
         }
 
         this.saldoActualUsuario = saldo;
@@ -265,6 +285,11 @@ export class EditViaticosComponent implements OnInit {
     }
 
     this.resetearFormularioParcial();
+    this.comprobantesModificados = false;
+    this.selectedItem = null;
+    this.editedItem = {};
+    this.cargandoComprobantes = true;
+    this.errorCargaComprobantes = false;
 
     this.viaticoNumber =
       this.selectedRequisicion.name ||
@@ -281,6 +306,7 @@ export class EditViaticosComponent implements OnInit {
 
     this.cargarItems()
       .then(() => {
+        if (this.originalData) this.originalData.items = JSON.parse(JSON.stringify(this.items));
         this.cargarDocumentosDeTodosLosItems();
         this.checkForChanges();
       })
@@ -545,6 +571,7 @@ export class EditViaticosComponent implements OnInit {
     }
 
     this.hasChanges =
+      this.comprobantesModificados ||
       dateChanged ||
       itemsChanged ||
       documentosChanged ||
@@ -601,6 +628,7 @@ export class EditViaticosComponent implements OnInit {
 
       this.apiService.postPO(reqItems).subscribe({
         next: (res: any) => {
+          if (this.viaticoNumber !== viaticoId) { resolve(); return; }
           if (res.result && res.result.length > 0) {
             this.items = res.result.map((item: any) => ({
               item: Number(item.item_number) || 0,
@@ -730,7 +758,7 @@ export class EditViaticosComponent implements OnInit {
       }
 
       const newItem = {
-        item: this.items.length + 1,
+        item: Math.max(0, ...this.items.map(item => Number(item.item))) + 1,
         description: descripcionFinal,
         estimatedPrice: this.estimatedPrice,
         total: this.estimatedPrice,
@@ -812,6 +840,7 @@ export class EditViaticosComponent implements OnInit {
   }
 
   seleccionarItem(item: any): void {
+    if (this.isViatico && (this.cargandoComprobantes || this.errorCargaComprobantes)) return;
     this.selectedItem = item;
     this.editedItem = { ...item };
     this.selectedItemFiles = [];
@@ -833,7 +862,8 @@ export class EditViaticosComponent implements OnInit {
       this.editedItem.aclaraciones = '';
     }
 
-    this.cargarDocumentosItem(item.item);
+    this.documentosCargados[item.item] ||= [];
+    if (!this.isViatico) this.cargarDocumentosItem(item.item);
 
     if (!this.itemDocumentos[item.item]) {
       this.itemDocumentos[item.item] = [];
@@ -1365,6 +1395,7 @@ export class EditViaticosComponent implements OnInit {
     this.selectedItem.documentos =
       this.itemDocumentos[this.selectedItem.item] || [];
 
+    if (this.isViatico) this.alCambiarComprobantes();
     this.limpiarEdicion();
     this.checkForChanges();
   }
@@ -1444,6 +1475,8 @@ export class EditViaticosComponent implements OnInit {
   eliminarItem(item: any): void {
     const index = this.items.indexOf(item);
     if (index > -1) {
+      for (const doc of this.documentosCargados[item.item] || []) { doc.deleted = 1; doc.modificado = true; }
+      this.comprobantesModificados = true;
       this.items.splice(index, 1);
       this.reindexarItems();
       this.checkForChanges();
@@ -1455,9 +1488,7 @@ export class EditViaticosComponent implements OnInit {
   }
 
   private reindexarItems(): void {
-    this.items.forEach((item, i) => {
-      item.item = i + 1;
-    });
+    // No cambiar números: también identifican documentos ya guardados.
   }
 
   limpiarFormItem(): void {
@@ -1483,18 +1514,19 @@ export class EditViaticosComponent implements OnInit {
   }
 
   calcularTotal(): number {
-    return this.items.reduce((sum, item) => sum + (item.total || 0), 0);
+    return this.isViatico ? this.resumen.total : this.items.reduce((sum, item) => sum + Number(item.total || 0), 0);
   }
 
   calcularSaldoActual(): number {
-    if (!this.isViatico) return 0;
+    return this.isViatico ? dinero(this.viaticoPresupuesto - this.resumen.otra - this.resumen.pendiente) : 0;
+  }
 
-    const total = this.calcularTotal();
-    return this.viaticoPresupuesto - total;
+  private comprobantesCapturadosValidos(): boolean {
+    return Object.values(this.documentosCargados).every(docs => docs.every((doc: ComprobanteGasto) => doc.deleted || !doc.modificado || comprobanteCompleto(doc)));
   }
 
   formValidoParaEditar(): boolean {
-    if (!this.hasChanges || !this.selectedRequisicion) {
+    if (this.isSaving || this.leyendoXml || this.cargandoComprobantes || this.errorCargaComprobantes || !this.comprobantesCapturadosValidos() || !this.hasChanges || !this.selectedRequisicion) {
       return false;
     }
 
@@ -1510,7 +1542,7 @@ export class EditViaticosComponent implements OnInit {
       const viaticoValido = !!(
         this.numeroPersonas > 0 &&
         this.numeroDias > 0 &&
-        this.viaticoPresupuesto &&
+        Number.isFinite(Number(this.viaticoPresupuesto)) && Number(this.viaticoPresupuesto) >= 0 &&
         this.viaticoTipoProyecto &&
         this.viaticoProyectoSelected &&
         this.viaticoProyectoSelected.length > 0 &&
@@ -1525,7 +1557,7 @@ export class EditViaticosComponent implements OnInit {
   }
 
   formValidoParaCompletar(): boolean {
-    if (!this.selectedRequisicion) {
+    if (this.isSaving || this.leyendoXml || this.cargandoComprobantes || this.errorCargaComprobantes || !this.selectedRequisicion) {
       return false;
     }
 
@@ -1546,7 +1578,7 @@ export class EditViaticosComponent implements OnInit {
         !!(
           this.numeroPersonas > 0 &&
           this.numeroDias > 0 &&
-          this.viaticoPresupuesto &&
+          Number.isFinite(Number(this.viaticoPresupuesto)) && Number(this.viaticoPresupuesto) >= 0 &&
           this.viaticoTipoProyecto &&
           this.viaticoProyectoSelected &&
           this.viaticoProyectoSelected.length > 0 &&
@@ -1589,6 +1621,7 @@ export class EditViaticosComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (!this.formValidoParaEditar()) return;
     Swal.fire({
       title: '¿Guardar cambios?',
       text: '¿Estás seguro de guardar los cambios en este viático?',
@@ -1611,152 +1644,36 @@ export class EditViaticosComponent implements OnInit {
     }
   }
 
-  private guardarViatico(completarDespues: boolean = false): void {
-    const proyectoId =
-      this.viaticoProyectoSelected && this.viaticoProyectoSelected.length > 0
-        ? this.viaticoProyectoSelected[0]?.id?.toString() || ''
-        : '';
-
-    const saldoActual = this.calcularSaldoActual();
-
-    const viaticoData = {
-      modified_by_id: this.idUser,
-      viatico_number: this.viaticoNumber,
-      required_date: this.requiredDate,
-      numero_personas: this.numeroPersonas,
-      numero_dias: this.numeroDias,
-      solicitado_por: this.viaticoSolicitante,
-      presupuesto: this.viaticoPresupuesto,
-      presupuesto_final: saldoActual,
-      tipo_proyecto: this.viaticoTipoProyecto,
-      proyecto: proyectoId,
-      total: this.calcularTotal(),
-      items: this.items,
-      completarDespues: completarDespues,
-      personas: this.personasViatico,
-      personas_detalle: this.personasSeleccionadas.map((seleccion, index) => ({
-        indice: index + 1,
-        usuario_id: seleccion[0]?.no_nomina,
-        nombre_completo: seleccion[0]?.fullName,
-      })),
+  private async guardarViatico(completarDespues: boolean = false): Promise<void> {
+    if (this.isSaving || this.leyendoXml || !this.comprobantesCapturadosValidos()) return;
+    this.isSaving = true;
+    Swal.fire({ title: 'Guardando viático...', allowOutsideClick: false, allowEscapeKey: false, didOpen: () => Swal.showLoading() });
+    const post = async (table: string, action: string, opts: unknown) => {
+      const response: any = await firstValueFrom(this.apiService.postPO({ bd: this.database, table, action, opts }));
+      if (response.result !== true) throw new Error('El servidor no confirmó el guardado.');
     };
-
-    const reqPrincipal = {
-      bd: this.database,
-      action: 'update',
-      table: 'v_t_c',
-      opts: {
-        attributes: {
-          requireddate: viaticoData.required_date,
-          numeropersonas: viaticoData.numero_personas,
-          numerodias: viaticoData.numero_dias,
-          solicitadopor: viaticoData.solicitado_por,
-          presupuesto: viaticoData.presupuesto,
-          presupuesto_final: viaticoData.presupuesto_final,
-          tipoproyecto: viaticoData.tipo_proyecto,
-          proyecto: viaticoData.proyecto,
-          total: viaticoData.total,
-          modified_by_id: viaticoData.modified_by_id,
-          personas: JSON.stringify(viaticoData.personas),
-          personas_detalle: JSON.stringify(viaticoData.personas_detalle),
-        },
-        where: {
-          name: viaticoData.viatico_number,
-        },
-      },
-    };
-
-    this.apiService.postPO(reqPrincipal).subscribe({
-      next: (response) => {
-        this.actualizarItemsViatico(viaticoData, completarDespues);
-      },
-      error: (err) => {
-        console.error('Error al actualizar bitácora:', err);
-        Swal.fire('Error', 'No se pudo actualizar la bitácora', 'error');
-      },
-    });
-  }
-
-  private actualizarItemsViatico(
-    viaticoData: any,
-    completarDespues: boolean = false,
-  ): void {
-    const reqDeleteItems = {
-      bd: this.database,
-      action: 'update',
-      table: 'vtc_items',
-      opts: {
-        attributes: { deleted: 1 },
-        where: {
-          viatico_id: viaticoData.viatico_number,
-          deleted: 0,
-        },
-      },
-    };
-
-    this.apiService.postPO(reqDeleteItems).subscribe({
-      next: () => {
-        this.crearItemsViatico(viaticoData, completarDespues);
-      },
-      error: (err) => {
-        console.error('Error al eliminar items de bitácora:', err);
-        Swal.fire(
-          'Error',
-          'No se pudieron actualizar los items de la bitácora',
-          'error',
-        );
-      },
-    });
-  }
-
-  private crearItemsViatico(
-    viaticoData: any,
-    completarDespues: boolean = false,
-  ): void {
-    const itemsData = viaticoData.items.map((item: any) => ({
-      viatico_id: viaticoData.viatico_number,
-      item_number: item.item,
-      description: item.description,
-      total: item.total,
-      aclaraciones: item.aclaraciones || '',
-    }));
-
-    const attributes: any = {};
-    itemsData.forEach((item: any) => {
-      Object.keys(item).forEach((key) => {
-        if (!attributes[key]) attributes[key] = [];
-        attributes[key].push(item[key]);
-      });
-    });
-
-    const reqItems = {
-      bd: this.database,
-      action: 'createSeveral',
-      table: 'vtc_items',
-      opts: {
-        attributes,
-      },
-    };
-
-    this.apiService.postPO(reqItems).subscribe({
-      next: () => {
-        this.subirDocumentosItems(
-          {
-            requisition_number: viaticoData.viatico_number,
-            items: viaticoData.items,
-          },
-          completarDespues,
-        );
-      },
-      error: (err) => {
-        console.error('Error al crear items de bitácora:', err);
-        Swal.fire(
-          'Error',
-          'No se pudieron guardar los items de la bitácora',
-          'error',
-        );
-      },
-    });
+    try {
+      await post('v_t_c', 'update', { where: { name: this.viaticoNumber }, attributes: {
+        requireddate: this.requiredDate, numeropersonas: this.numeroPersonas, numerodias: this.numeroDias,
+        solicitadopor: this.viaticoSolicitante, presupuesto: this.viaticoPresupuesto, presupuesto_final: this.calcularSaldoActual(),
+        tipoproyecto: this.viaticoTipoProyecto, proyecto: this.viaticoProyectoSelected?.[0]?.id,
+        total: this.calcularTotal(), modified_by_id: this.idUser, personas: JSON.stringify(this.personasViatico),
+        personas_detalle: JSON.stringify(this.personasSeleccionadas.map((seleccion, index) => ({ indice: index + 1, usuario_id: seleccion[0]?.no_nomina, nombre_completo: seleccion[0]?.fullName }))),
+      } });
+      await post('vtc_items', 'update', { attributes: { deleted: 1 }, where: { viatico_id: this.viaticoNumber } });
+      const rows: Record<string, unknown[]> = { viatico_id: [], item_number: [], description: [], total: [], aclaraciones: [] };
+      for (const item of this.items) {
+        rows['viatico_id'].push(this.viaticoNumber); rows['item_number'].push(item.item); rows['description'].push(item.description);
+        rows['total'].push(item.total); rows['aclaraciones'].push(item.aclaraciones || '');
+      }
+      await post('vtc_items', 'createSeveral', { attributes: rows });
+      await this.comprobantesService.guardar(this.viaticoNumber, this.documentosCargados, this.database);
+      this.comprobantesModificados = false;
+      if (completarDespues) await this.marcarComoCompletado();
+      else this.mostrarExito();
+    } catch (error) {
+      Swal.fire('Guardado pendiente', (error instanceof Error ? error.message : 'No se pudo guardar.') + ' Los datos y archivos pendientes permanecen en pantalla para reintentar.', 'error');
+    } finally { this.isSaving = false; }
   }
 
   private guardarRequisicion(completarDespues: boolean = false): void {
@@ -2009,6 +1926,7 @@ export class EditViaticosComponent implements OnInit {
   }
 
   completarRequisicion(): void {
+    if (this.isSaving || this.leyendoXml) return;
     if (!this.cumpleRequisitosCompletar()) {
       const mensaje = this.isViatico
         ? 'No se puede completar el viático. Verifique que: 1) Cada ítem tenga al menos un documento, 2) Todos los campos del viático estén llenos.'
@@ -2059,6 +1977,13 @@ export class EditViaticosComponent implements OnInit {
   }
 
   verificarDocumentosPorItem(): boolean {
+    if (this.isViatico) {
+      return this.items.length > 0 && this.items.every(item => {
+        const docs = (this.documentosCargados[item.item] || []).filter((doc: ComprobanteGasto) => !doc.deleted);
+        return docs.length > 0 && docs.every(comprobanteCompleto) &&
+          Math.abs(dinero(docs.reduce((sum: number, doc: ComprobanteGasto) => sum + Number(doc.total), 0)) - Number(item.total)) <= 0.01;
+      });
+    }
     if (this.items.length === 0) return false;
 
     for (const item of this.items) {
@@ -2079,48 +2004,13 @@ export class EditViaticosComponent implements OnInit {
     return true;
   }
 
-  private marcarComoCompletado(): void {
-    const numeroRequisicion = this.isViatico
-      ? this.viaticoNumber
-      : this.requisitionNumber;
-
-    const reqCompletar = {
-      bd: this.database,
-      action: 'update',
-      table: 'v_t_c',
-      opts: {
-        attributes: {
-          finalizado: 1,
-          modified_by_id: this.idUser,
-        },
-        where: {
-          name: numeroRequisicion,
-        },
-      },
-    };
-
-    this.apiService.postPO(reqCompletar).subscribe({
-      next: (response) => {
-        if (this.isViatico) {
-          this.enviarCorreoCompletado();
-        }
-
-        Swal.fire(
-          '¡Completado!',
-          (this.isViatico ? 'Viático' : 'Requisición') +
-            ' marcado como completado correctamente.',
-          'success',
-        );
-
-        this.cargarRequisicionesDisponibles();
-        this.resetearFormulario();
-      },
-      error: (err) => {
-        console.error('Error al completar:', err);
-        Swal.fire('Error', 'No se pudo marcar como completado', 'error');
-      },
-    });
-    this.recargarPagina();
+  private async marcarComoCompletado(): Promise<void> {
+    const response: any = await firstValueFrom(this.apiService.postPO({ bd: this.database, action: 'update', table: 'v_t_c',
+      opts: { attributes: { finalizado: 1, modified_by_id: this.idUser }, where: { name: this.isViatico ? this.viaticoNumber : this.requisitionNumber } } }));
+    if (response.result !== true) throw new Error('No se pudo marcar el viático como completado.');
+    if (this.isViatico) this.enviarCorreoCompletado();
+    await Swal.fire('¡Completado!', 'El registro se guardó y quedó listo para validación.', 'success');
+    window.location.reload();
   }
 
   private async subirDocumentosItems(
@@ -2653,7 +2543,9 @@ export class EditViaticosComponent implements OnInit {
   }
 
   private cargarDocumentosDeTodosLosItems(): void {
+    const folioConsultado = this.viaticoNumber;
     if (!this.selectedRequisicion || this.items.length === 0) {
+      this.cargandoComprobantes = false;
       this.actualizarEstadoCompletado();
       return;
     }
@@ -2662,6 +2554,8 @@ export class EditViaticosComponent implements OnInit {
       ? this.viaticoNumber
       : this.requisitionNumber;
 
+    this.cargandoComprobantes = true;
+    this.errorCargaComprobantes = false;
     const reqDocumentos = {
       bd: this.database,
       action: 'get',
@@ -2676,10 +2570,14 @@ export class EditViaticosComponent implements OnInit {
 
     this.apiService.postPO(reqDocumentos).subscribe({
       next: (res: any) => {
+        if (this.viaticoNumber !== folioConsultado) return;
+        this.cargandoComprobantes = false;
+        if (!Array.isArray(res.result)) { this.errorCargaComprobantes = true; return; }
         const todosDocumentos = res.result || [];
 
         this.documentosCargados = {};
         this.aclaracionesPorDocumento = {};
+        this.comprobantesModificados = false;
 
         todosDocumentos.forEach((doc: any) => {
           const itemNumber = this.extraerNumeroItemDeDocumento(doc);
@@ -2698,7 +2596,7 @@ export class EditViaticosComponent implements OnInit {
             }
 
             const docIndex = this.documentosCargados[itemNumber].length;
-            this.documentosCargados[itemNumber].push(doc);
+            this.documentosCargados[itemNumber].push(normalizarComprobante(doc));
 
             // Cargar aclaraciones existentes
             if (doc.aclaraciones) {
@@ -2711,6 +2609,9 @@ export class EditViaticosComponent implements OnInit {
         this.actualizarEstadoCompletado();
       },
       error: (err) => {
+        if (this.viaticoNumber !== folioConsultado) return;
+        this.cargandoComprobantes = false;
+        this.errorCargaComprobantes = true;
         console.error('Error al cargar documentos de todos los ítems:', err);
         this.documentosCargados = {};
         this.aclaracionesPorDocumento = {};
@@ -2719,25 +2620,12 @@ export class EditViaticosComponent implements OnInit {
     });
   }
 
-  private extraerNumeroItemDeDocumento(doc: any): number {
-    if (doc.file_id) {
-      const matches = doc.file_id.match(/_[^_]*_(\d+)_[^_\.]*$/);
-      if (matches && matches[1]) {
-        return parseInt(matches[1]);
-      }
-    }
-
-    if (doc.file_name) {
-      const matches = doc.file_name.match(/_[^_]*_(\d+)_[^_\.]*\./);
-      if (matches && matches[1]) {
-        return parseInt(matches[1]);
-      }
-    }
-
-    return 0;
+  private extraerNumeroItemDeDocumento(doc: ComprobanteGasto): number {
+    return numeroPartida(doc);
   }
 
   private esDocumentoPrincipal(doc: any): boolean {
+    if (numeroPartida(doc) > 0) return false;
     if (doc.file_name) {
       const fileNameWithoutExt = doc.file_name
         .split('.')
@@ -2776,6 +2664,9 @@ export class EditViaticosComponent implements OnInit {
   }
 
   private resetearFormularioParcial(): void {
+    this.cargandoComprobantes = false;
+    this.errorCargaComprobantes = false;
+    this.selectedItem = null;
     this.viaticoNumber = '';
     this.requiredDate = '';
     this.items = [];

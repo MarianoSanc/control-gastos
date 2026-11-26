@@ -239,6 +239,8 @@
               </div>
 
               <div class="row mt-5">
+                <div *ngIf="cargandoComprobantes" class="alert alert-info" role="status">Cargando comprobantes...</div>
+                <div *ngIf="errorCargaComprobantes" class="alert alert-danger">No se pudieron cargar los comprobantes. <button type="button" class="btn btn-sm btn-outline-danger" (click)="recargarComprobantes()">Reintentar</button></div>
                 <h5 class="text-start">
                   Detalles de {{ isViatico ? "Viático" : "la Requisición" }}
                 </h5>
@@ -276,7 +278,7 @@
                       *ngFor="let item of items"
                       (click)="seleccionarItem(item)"
                       [class.selected]="selectedItem === item"
-                      data-bs-toggle="modal"
+                      [attr.data-bs-toggle]="cargandoComprobantes || errorCargaComprobantes ? null : 'modal'"
                       data-bs-target="#modalEditar"
                       class="hoverable-row justificar"
                     >
@@ -294,6 +296,11 @@
                     </tr>
                   </tbody>
                   <tfoot>
+                    <ng-container *ngIf="isViatico">
+                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Tarjeta de negocios:</b></td><td class="text-end">{{ resumen.negocios | currency:'MXN' }}</td></tr>
+                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Otra:</b></td><td class="text-end">{{ resumen.otra | currency:'MXN' }}</td></tr>
+                    <tr *ngIf="resumen.pendiente > 0"><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Pendiente de clasificar:</b></td><td class="text-end">{{ resumen.pendiente | currency:'MXN' }}</td></tr>
+                    </ng-container>
                     <tr>
                       <td
                         [attr.colspan]="isViatico ? '2' : '5'"
@@ -312,7 +319,7 @@
                         class="bg-primary border-none"
                       ></td>
                       <td [style.text-align]="'right'">
-                        <b>Saldo actual:</b>
+                        <b>Sobrante:</b>
                       </td>
                       <td [style.text-align]="'right'">
                         {{ calcularSaldoActual() | currency }}
@@ -320,6 +327,7 @@
                     </tr>
                   </tfoot>
                 </table>
+                <small *ngIf="isViatico && resumen.pendiente > 0" class="text-muted">El importe pendiente descuenta provisionalmente hasta clasificar sus comprobantes.</small>
 
                 <div class="d-flex justify-content-end mt-4 mb-3">
                   <button
@@ -536,7 +544,7 @@
                     <button
                       (click)="onSubmit()"
                       class="btn btn-primary btn-enviar"
-                      [disabled]="!formValidoParaEditar()"
+                      [disabled]="isSaving || leyendoXml || !formValidoParaEditar()"
                     >
                       <i class="bi bi-pencil-square me-2"></i>
                       {{ isViatico ? "Editar Viático" : "Editar Requisición" }}
@@ -545,7 +553,7 @@
                     <button
                       (click)="completarRequisicion()"
                       class="btn btn-success btn-enviar btn-completar"
-                      [disabled]="!formValidoParaCompletar()"
+                      [disabled]="isSaving || leyendoXml || !formValidoParaCompletar()"
                       title="{{
                         !formValidoParaCompletar()
                           ? isViatico
@@ -971,6 +979,7 @@
               />
             </div>
 
+            <ng-container *ngIf="!isViatico">
             <div class="mb-3">
               <label class="form-label">Tipo de Documento</label>
               <select
@@ -1210,6 +1219,14 @@
               </div>
             </div>
 
+            </ng-container>
+            <ng-container *ngIf="isViatico">
+            <app-comprobantes-partida *ngIf="selectedItem"
+              [documentos]="documentosCargados[selectedItem.item]"
+              (changed)="alCambiarComprobantes()"
+              (processingChange)="leyendoXml = $event">
+            </app-comprobantes-partida>
+            </ng-container>
             <div class="modal-footer">
               <button
                 type="button"

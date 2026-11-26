@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:viaticos": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.viaticos.spec.json --include=src/app/shared/viaticos/*.spec.ts"
   },
   "private": true,
   "dependencies": {

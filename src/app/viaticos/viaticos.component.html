@@ -219,6 +219,10 @@
                     </tr>
                   </tbody>
                   <tfoot>
+                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Tarjeta de negocios:</b></td><td class="text-end">{{ resumen.negocios | currency:'MXN' }}</td></tr>
+                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Otra:</b></td><td class="text-end">{{ resumen.otra | currency:'MXN' }}</td></tr>
+                    <tr *ngIf="resumen.pendiente > 0"><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Pendiente de clasificar:</b></td><td class="text-end">{{ resumen.pendiente | currency:'MXN' }}</td></tr>
+
                     <tr>
                       <td colspan="2" class="bg-primary border-none"></td>
                       <td style="text-align: right"><b>Total:</b></td>
@@ -228,13 +232,14 @@
                     </tr>
                     <tr>
                       <td colspan="2" class="bg-primary border-none"></td>
-                      <td style="text-align: right"><b>Saldo actual:</b></td>
+                      <td style="text-align: right"><b>Sobrante:</b></td>
                       <td style="text-align: right">
                         {{ calcularSaldoActual() | currency }}
                       </td>
                     </tr>
                   </tfoot>
                 </table>
+                <small *ngIf="resumen.pendiente > 0" class="text-muted">El importe pendiente descuenta provisionalmente del saldo hasta clasificar sus comprobantes.</small>
 
                 <div class="d-flex justify-content-end mt-4 mb-3">
                   <button
@@ -411,6 +416,12 @@
                 min="0.01"
               />
             </div>
+
+            <app-comprobantes-partida *ngIf="selectedItem"
+              [documentos]="documentosCargados[selectedItem.item]"
+              (changed)="alCambiarComprobantes()"
+              (processingChange)="leyendoXml = $event">
+            </app-comprobantes-partida>
             <div class="modal-footer">
               <button
                 type="button"

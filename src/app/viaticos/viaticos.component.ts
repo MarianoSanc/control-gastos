@@ -1,3 +1,6 @@
+import { firstValueFrom } from 'rxjs';
+import { ComprobantesService } from '../shared/viaticos/comprobantes.service';
+import { ComprobanteGasto, comprobanteCompleto, dinero, efectoMovimientoSaldo, resumenGastos } from '../shared/viaticos/viaticos-comprobantes';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -13,6 +16,21 @@ import { forkJoin } from 'rxjs';
 })
 export class ViaticosComponent implements OnInit {
   idUser: any;
+  documentosCargados: Record<number, ComprobanteGasto[]> = {};
+  leyendoXml = false;
+  private cabeceraGuardada = false;
+  get resumen() { return resumenGastos(this.items, this.documentosCargados); }
+  alCambiarComprobantes(): void {
+    const docs = this.documentosCargados[this.selectedItem?.item] || [];
+    const activos = docs.filter(doc => !doc.deleted);
+    if (this.selectedItem && activos.length && activos.every(doc => Number(doc.total) > 0)) {
+      this.selectedItem.total = this.selectedItem.estimatedPrice = dinero(activos.reduce((sum, doc) => sum + Number(doc.total), 0));
+      this.editedItem.estimatedPrice = this.selectedItem.estimatedPrice;
+    }
+  }
+  private comprobantesValidos(): boolean {
+    return Object.values(this.documentosCargados).every(docs => docs.every(doc => doc.deleted || comprobanteCompleto(doc)));
+  }
 
   isTesting: boolean = false;
   database: string = this.isTesting ? 'prueba' : 'hvtest2';
@@ -83,6 +101,7 @@ export class ViaticosComponent implements OnInit {
     private route: ActivatedRoute,
     private apiService: ApiService,
     private http: HttpClient,
+    private comprobantesService: ComprobantesService,
   ) {}
 
   ngOnInit(): void {
@@ -154,7 +173,7 @@ export class ViaticosComponent implements OnInit {
 
         // Sumar todos los movimientos históricos
         for (const mov of movimientos) {
-          saldo += (mov.monto_deposito || 0) - (mov.monto_retiro || 0);
+          saldo = dinero(saldo + efectoMovimientoSaldo(mov));
         }
 
         this.saldoActualUsuario = saldo;
@@ -348,7 +367,7 @@ export class ViaticosComponent implements OnInit {
     }
 
     const newItem = {
-      item: this.items.length + 1,
+      item: Math.max(0, ...this.items.map(item => Number(item.item))) + 1,
       description: descripcionFinal,
       estimatedPrice: this.estimatedPrice,
       total: this.estimatedPrice,
@@ -380,6 +399,7 @@ export class ViaticosComponent implements OnInit {
 
     this.selectedItem.estimatedPrice = this.editedItem.estimatedPrice;
     this.selectedItem.total = this.selectedItem.estimatedPrice;
+    this.alCambiarComprobantes();
 
     this.limpiarEdicion();
   }
@@ -387,19 +407,19 @@ export class ViaticosComponent implements OnInit {
   eliminarItem(item: any): void {
     const index = this.items.indexOf(item);
     if (index > -1) {
+      for (const doc of this.documentosCargados[item.item] || []) { doc.deleted = 1; doc.modificado = true; }
       this.items.splice(index, 1);
       this.reindexarItems();
     }
   }
 
   private reindexarItems(): void {
-    this.items.forEach((item, i) => {
-      item.item = i + 1;
-    });
+    // La identidad de una partida permanece estable para conservar sus comprobantes.
   }
 
   seleccionarItem(item: any): void {
     this.selectedItem = item;
+    this.documentosCargados[item.item] ||= [];
     this.editedItem = { ...item };
 
     if (item.description.startsWith('Otro/')) {
@@ -440,13 +460,10 @@ export class ViaticosComponent implements OnInit {
     this.otroGastoDescripcionEdit = '';
   }
 
-  calcularTotal(): number {
-    return this.items.reduce((sum, item) => sum + (item.total || 0), 0);
-  }
+  calcularTotal(): number { return this.resumen.total; }
 
   calcularSaldoActual(): number {
-    const total = this.calcularTotal();
-    return this.viaticoPresupuesto - total;
+    return dinero(this.viaticoPresupuesto - this.resumen.otra - this.resumen.pendiente);
   }
 
   formValido(): boolean {
@@ -466,7 +483,8 @@ export class ViaticosComponent implements OnInit {
       this.viaticoSolicitante &&
       this.numeroPersonas > 0 &&
       this.numeroDias > 0 &&
-      this.viaticoPresupuesto &&
+      Number.isFinite(Number(this.viaticoPresupuesto)) && Number(this.viaticoPresupuesto) >= 0 &&
+      !this.isSubmitting && !this.leyendoXml && this.comprobantesValidos() &&
       // this.viaticoPresupuesto <= this.saldoActualUsuario &&
       this.viaticoTipoProyecto &&
       this.viaticoProyectoSelected &&
@@ -475,6 +493,7 @@ export class ViaticosComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (!this.formValido()) return;
     Swal.fire({
       title: '¿Confirmar viático?',
       text: '¿Estás seguro de enviar este viático?',
@@ -490,6 +509,7 @@ export class ViaticosComponent implements OnInit {
   }
 
   private verificarYEnviarViatico(intentos: number = 0): void {
+    if (this.cabeceraGuardada) { void this.enviarViatico(); return; }
     const verificarReq = {
       bd: this.database,
       action: 'get',
@@ -548,161 +568,43 @@ export class ViaticosComponent implements OnInit {
   }
 
   private async enviarViatico(): Promise<void> {
-    Swal.fire({
-      title: 'Guardando viático...',
-      text: 'Por favor espere',
-      icon: 'info',
-      timer: 3500,
-      timerProgressBar: true,
-      showConfirmButton: false,
-      allowOutsideClick: false,
-    });
-
-    const reqUltimoId = {
-      bd: this.database,
-      action: 'get',
-      table: 'v_t_c',
-      opts: {
-        attributes: ['id'],
-      },
-    };
-
-    this.apiService.postPO(reqUltimoId).subscribe((res: any) => {
-      let nuevoId = 1;
-      if (res.result && res.result.length > 0) {
-        const maxId = res.result
-          .map((r: any) => parseInt(r.id, 10))
-          .filter((n: number) => !isNaN(n))
-          .reduce((max: number, n: number) => (n > max ? n : max), 0);
-        nuevoId = maxId + 1;
-      }
-      const currentDate = new Date().toISOString().split('T')[0];
-      let date = new Date();
-      let month = date.getMonth() + 1;
-
-      const saldoActual = this.calcularSaldoActual();
-
-      if (
-        !this.viaticoProyectoSelected ||
-        this.viaticoProyectoSelected.length === 0
-      ) {
-        Swal.fire('Error', 'Debe seleccionar un proyecto', 'error');
-        return;
-      }
-
-      const viaticoData = {
-        created_by_id: this.idUser,
-        viatico_number: this.viaticoNumber,
-        required_date: this.requiredDate,
-        register_date:
-          date.getUTCFullYear() +
-          '-' +
-          month +
-          '-' +
-          date.getUTCDate() +
-          ' ' +
-          date.getUTCHours() +
-          ':' +
-          date.getUTCMinutes() +
-          ':' +
-          date.getUTCSeconds(),
-        numero_personas: this.numeroPersonas,
-        numero_dias: this.numeroDias,
-        solicitado_por: this.viaticoSolicitante,
-        presupuesto: this.viaticoPresupuesto,
-        presupuesto_final: saldoActual,
-        tipo_proyecto: this.viaticoTipoProyecto,
-        proyecto: this.viaticoProyectoSelected[0]?.id,
-        total: this.calcularTotal(),
-        items: this.items,
-        id: nuevoId,
-        personas: this.personasViatico,
-        personas_detalle: this.personasSeleccionadas.map(
-          (seleccion, index) => ({
-            indice: index + 1,
-            usuario_id: seleccion[0]?.no_nomina,
-            nombre_completo: seleccion[0]?.fullName,
-          }),
-        ),
+    if (!this.formValido()) return;
+    this.isSubmitting = true;
+    Swal.fire({ title: 'Guardando viático...', allowOutsideClick: false, allowEscapeKey: false, didOpen: () => Swal.showLoading() });
+    try {
+      const attributes = {
+        name: this.viaticoNumber, requireddate: this.requiredDate, created_by_id: this.idUser,
+        numeropersonas: this.numeroPersonas, numerodias: this.numeroDias, solicitadopor: this.viaticoSolicitante,
+        presupuesto: this.viaticoPresupuesto, presupuesto_final: this.calcularSaldoActual(),
+        tipoproyecto: this.viaticoTipoProyecto, proyecto: this.viaticoProyectoSelected?.[0]?.id,
+        total: this.calcularTotal(), personas: JSON.stringify(this.personasViatico),
+        personas_detalle: JSON.stringify(this.personasSeleccionadas.map((seleccion, index) => ({ indice: index + 1, usuario_id: seleccion[0]?.no_nomina, nombre_completo: seleccion[0]?.fullName }))),
       };
-
-      const reqPrincipal = {
-        bd: this.database,
-        action: 'create',
-        table: 'v_t_c',
-        opts: {
-          attributes: {
-            id: viaticoData.id,
-            name: viaticoData.viatico_number,
-            requireddate: viaticoData.required_date,
-            created_at: viaticoData.register_date,
-            numeropersonas: viaticoData.numero_personas,
-            numerodias: viaticoData.numero_dias,
-            solicitadopor: viaticoData.solicitado_por,
-            presupuesto: viaticoData.presupuesto,
-            presupuesto_final: viaticoData.presupuesto_final,
-            tipoproyecto: viaticoData.tipo_proyecto,
-            proyecto: viaticoData.proyecto,
-            total: viaticoData.total,
-            created_by_id: viaticoData.created_by_id,
-            personas: JSON.stringify(viaticoData.personas),
-            personas_detalle: JSON.stringify(viaticoData.personas_detalle),
-          },
-        },
+      const post = async (table: string, action: string, opts: unknown) => {
+        const response: any = await firstValueFrom(this.apiService.postPO({ bd: this.database, table, action, opts }));
+        if (response.result !== true) throw new Error('El servidor no confirmó el guardado. Puedes reintentar conservando los datos.');
       };
-
-      this.apiService.postPO(reqPrincipal).subscribe({
-        next: (res: any) => {
-          console.log('Viático guardado:', res);
-          this.guardarItemsViatico(viaticoData);
-        },
-        error: (err) => {
-          console.error('Error al guardar el viático:', err);
-          Swal.fire('Error', 'No se pudo guardar el viático', 'error');
-        },
-      });
-    });
-  }
-
-  private guardarItemsViatico(viaticoData: any): void {
-    const itemsData = viaticoData.items.map((item: any) => ({
-      viatico_id: viaticoData.viatico_number,
-      item_number: item.item,
-      description: item.description,
-      estimated_price: item.estimatedPrice,
-      total: item.total,
-    }));
-
-    const attributes: any = {};
-    itemsData.forEach((item: any) => {
-      Object.keys(item).forEach((key) => {
-        if (!attributes[key]) attributes[key] = [];
-        attributes[key].push(item[key]);
-      });
-    });
-
-    const reqItems = {
-      bd: this.database,
-      action: 'createSeveral',
-      table: 'vtc_items',
-      opts: {
-        attributes,
-      },
-    };
-
-    this.apiService.postPO(reqItems).subscribe({
-      next: (res: any) => {
-        this.mostrarExito();
-      },
-      error: (err) => {
-        console.error('Error al guardar los items:', err);
-        Swal.fire(
-          'Error',
-          'No se pudieron guardar los items del viático',
-          'error',
-        );
-      },
-    });
+      if (!this.cabeceraGuardada) {
+        const response: any = await firstValueFrom(this.apiService.postPO({ bd: this.database, table: 'v_t_c', action: 'get', opts: {} }));
+        if (!Array.isArray(response.result)) throw new Error('No se pudo consultar el folio del viático.');
+        const id = String(Math.max(0, ...response.result.map((row: any) => Number(row.id) || 0)) + 1);
+        await post('v_t_c', 'create', { attributes: { ...attributes, id, created_at: new Date().toISOString().slice(0, 19).replace('T', ' ') } });
+        this.cabeceraGuardada = true;
+      } else {
+        await post('v_t_c', 'update', { attributes, where: { name: this.viaticoNumber } });
+      }
+      await post('vtc_items', 'update', { attributes: { deleted: 1 }, where: { viatico_id: this.viaticoNumber } });
+      const rows: Record<string, unknown[]> = { viatico_id: [], item_number: [], description: [], estimated_price: [], total: [] };
+      for (const item of this.items) {
+        rows['viatico_id'].push(this.viaticoNumber); rows['item_number'].push(item.item); rows['description'].push(item.description);
+        rows['estimated_price'].push(item.estimatedPrice); rows['total'].push(item.total);
+      }
+      await post('vtc_items', 'createSeveral', { attributes: rows });
+      await this.comprobantesService.guardar(this.viaticoNumber, this.documentosCargados, this.database);
+      this.mostrarExito();
+    } catch (error) {
+      Swal.fire('Guardado pendiente', (error instanceof Error ? error.message : 'No se pudo guardar.') + ' Mantén esta pantalla abierta para reintentar.', 'error');
+    } finally { this.isSubmitting = false; }
   }
 
   private mostrarExito(): void {
@@ -720,6 +622,8 @@ export class ViaticosComponent implements OnInit {
   private resetearFormulario(): void {
     this.requiredDate = '';
     this.items = [];
+    this.documentosCargados = {};
+    this.cabeceraGuardada = false;
     this.generarNumeroViatico();
     this.limpiarForm();
     this.viaticoPresupuesto = 0;

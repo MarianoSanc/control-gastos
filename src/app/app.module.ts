@@ -1,3 +1,4 @@
+import { ComprobantesPartidaComponent } from './shared/viaticos/comprobantes-partida.component';
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -35,6 +36,7 @@ import { AuthRequisicionComponent } from './auth-requisicion/auth-requisicion.co
     AuthRequisicionComponent,
   ],
   imports: [
+    ComprobantesPartidaComponent,
     BrowserModule,
     RouterModule,
     AppRoutingModule,
