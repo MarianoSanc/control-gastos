@@ -1,454 +1,664 @@
-<div id="content" class="container content">
-  <div id="main" class="mt-5">
-    <div class="record">
-      <div class="edit" data-scope="Viatico">
-        <div class="row col-sm-12">
-          <div class="d-flex justify-content-between align-items-center">
-            <h2>Crear Viático</h2>
-          </div>
-          <br />
+<div class="viaticos-page container-fluid">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Control de gastos / Viáticos</p>
+      <h1>{{ modo === "nuevo" ? "Crear viático" : "Gestionar viático" }}</h1>
+    </div>
+    <div class="mode-actions" aria-label="Modo de trabajo">
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="modo === 'nuevo'"
+        [class.btn-outline-primary]="modo !== 'nuevo'"
+        [attr.aria-pressed]="modo === 'nuevo'"
+        [disabled]="bloqueado"
+        (click)="cambiarModo('nuevo')"
+      >
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo viático
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="modo === 'existente'"
+        [class.btn-outline-primary]="modo !== 'existente'"
+        [attr.aria-pressed]="modo === 'existente'"
+        [disabled]="bloqueado"
+        (click)="cambiarModo('existente')"
+      >
+        Abrir existente
+      </button>
+    </div>
+  </header>
+
+  <div class="record-bar">
+    <div *ngIf="modo === 'nuevo'" class="folio">
+      <span>Número de viático</span
+      ><strong>{{ viaticoNumber || "Se asignará al crear" }}</strong>
+    </div>
+    <div *ngIf="modo === 'existente'" class="record-picker">
+      <label for="viatico-record">Seleccionar viático</label>
+      <select
+        id="viatico-record"
+        class="form-select"
+        [(ngModel)]="folioSeleccionado"
+        (ngModelChange)="seleccionarViatico($event)"
+        [disabled]="bloqueado || cargandoLista || !!errorCatalogos"
+      >
+        <option value="">
+          {{ cargandoLista ? "Cargando viáticos..." : "Selecciona un viático" }}
+        </option>
+        <option
+          *ngFor="let registro of viaticosDisponibles"
+          [value]="registro.name || registro.requisitionnumber"
+        >
+          {{ registro.name || registro.requisitionnumber }} ·
+          {{ registro.solicitadopor || registro.solicitado_por }}
+        </option>
+      </select>
+    </div>
+    <span class="state-badge">{{
+      completado
+        ? "Completado"
+        : modo === "nuevo"
+          ? viaticoNumber
+            ? "Creación pendiente"
+            : "Sin crear"
+          : viaticoSeleccionado
+            ? "En captura"
+            : "Selecciona un registro"
+    }}</span>
+  </div>
+
+  <div *ngIf="!idUser" class="alert alert-warning" role="alert">
+    No se identificó tu usuario. Abre este módulo desde el acceso habitual para
+    poder guardar.
+  </div>
+  <div
+    *ngIf="cargandoCatalogos || isLoading"
+    class="alert alert-info"
+    role="status"
+  >
+    {{
+      cargandoCatalogos
+        ? "Cargando catálogos..."
+        : "Cargando partidas y comprobantes..."
+    }}
+  </div>
+  <div *ngIf="cargandoSaldo" class="alert alert-info" role="status">
+    Consultando saldo del solicitante...
+  </div>
+  <div *ngIf="errorCatalogos" class="alert alert-danger" role="alert">
+    {{ errorCatalogos }}
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      [disabled]="bloqueado"
+      (click)="cargarCatalogos()"
+    >
+      Reintentar
+    </button>
+  </div>
+  <div
+    *ngIf="errorLista && modo === 'existente'"
+    class="alert alert-danger"
+    role="alert"
+  >
+    {{ errorLista }}
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      [disabled]="cargandoLista"
+      (click)="cargarViaticosDisponibles()"
+    >
+      Reintentar consulta
+    </button>
+  </div>
+  <div *ngIf="errorCarga" class="alert alert-danger" role="alert">
+    {{ errorCarga }}
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      [disabled]="bloqueado"
+      (click)="reintentarCarga()"
+    >
+      Reintentar carga
+    </button>
+  </div>
+  <p
+    *ngIf="
+      modo === 'existente' &&
+      !viaticoSeleccionado &&
+      !cargandoLista &&
+      !errorLista
+    "
+    class="empty-state"
+  >
+    {{
+      viaticosDisponibles.length
+        ? "Selecciona un viático para consultar sus datos, editar partidas y adjuntar comprobantes."
+        : "No tienes viáticos pendientes de completar. Puedes crear uno desde Nuevo viático."
+    }}
+  </p>
+
+  <div
+    *ngIf="modo === 'nuevo' || viaticoSeleccionado"
+    class="workspace"
+    [attr.aria-busy]="bloqueado"
+  >
+    <div class="capture-column">
+      <nav class="section-nav" aria-label="Secciones del viático">
+        <button
+          id="viatico-tab-datos"
+          type="button"
+          [class.selected]="seccion === 'datos'"
+          [attr.aria-current]="seccion === 'datos' ? 'step' : null"
+          aria-controls="viatico-panel-datos"
+          (click)="seccion = 'datos'"
+        >
+          Datos generales
+        </button>
+        <button
+          id="viatico-tab-partidas"
+          type="button"
+          [class.selected]="seccion === 'partidas'"
+          [attr.aria-current]="seccion === 'partidas' ? 'step' : null"
+          aria-controls="viatico-panel-partidas"
+          (click)="seccion = 'partidas'"
+        >
+          Partidas y comprobantes <span class="count">{{ items.length }}</span>
+        </button>
+      </nav>
+
+      <section
+        id="viatico-panel-datos"
+        class="section-card"
+        [hidden]="seccion !== 'datos'"
+        aria-labelledby="viatico-tab-datos"
+      >
+        <div class="section-heading">
+          <h2>Datos generales</h2>
+          <span class="muted">* Obligatorio</span>
         </div>
-
-        <div class="row">
-          <div class="left col-md-12">
-            <div class="form-group contenedor p-3">
-              <div class="row g-3">
-                <div class="cell col-sm-6 form-group mt-3">
-                  <label class="control-label">
-                    <span class="label-text">Número de Viático</span>
-                  </label>
-                  <div class="field">
-                    <h4>
-                      {{ viaticoNumber.split("-")[0] | uppercase }}-{{
-                        viaticoNumber.split("-")[1]
-                      }}
-                    </h4>
-                  </div>
-                </div>
-                <div class="cell col-sm-6 form-group mt-3">
-                  <label class="control-label">
-                    <span class="label-text"
-                      >Fecha <span style="color: red">*</span></span
-                    >
-                  </label>
-                  <div class="field">
-                    <input
-                      type="date"
-                      class="main-element form-control resaltar"
-                      [(ngModel)]="requiredDate"
-                    />
-                  </div>
-                </div>
-
-                <!-- Campos específicos para Viáticos-->
-                <div class="row g-3 mt-3">
-                  <div class="cell col-sm-2 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Número de personas</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="numeroPersonas"
-                        (ngModelChange)="onNumeroPersonasChange()"
-                        min="1"
-                      />
-                    </div>
-                  </div>
-
-                  <!-- Después del selector "Solicitado por", añade esta sección: -->
-                  <div *ngIf="numeroPersonas > 0" class="row g-3 mt-3">
-                    <div class="col-12">
-                      <h6>Seleccionar personal que asistirá:</h6>
-                    </div>
-
-                    <div
-                      *ngFor="
-                        let index of [].constructor(numeroPersonas);
-                        let i = index
-                      "
-                      class="cell col-sm-6 form-group"
-                    >
-                      <label class="control-label">
-                        <span class="label-text">Persona {{ i + 1 }}</span>
-                      </label>
-                      <div class="field">
-                        <ng-multiselect-dropdown
-                          *ngIf="dropdownSettingsUsuario && usuarios?.length"
-                          [settings]="dropdownSettingsUsuario"
-                          [data]="usuarios"
-                          [(ngModel)]="personasSeleccionadas[i]"
-                          (onSelect)="onChangePersona(i)"
-                          (onDeSelect)="onChangePersona(i)"
-                        >
-                        </ng-multiselect-dropdown>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="cell col-sm-2 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Número de días</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="numeroDias"
-                        min="0"
-                      />
-                    </div>
-                  </div>
-                  <div class="cell col-sm-3 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Saldo inicial</span>
-                    </label>
-                    <div class="field">
-                      <input
-                        type="number"
-                        step="0.01"
-                        class="main-element form-control resaltar"
-                        [(ngModel)]="viaticoPresupuesto"
-                        (blur)="redondearSaldoInicial()"
-                        min="0"
-                      />
-                    </div>
-                  </div>
-                  <div class="cell col-sm-5 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Solicitado por</span>
-                    </label>
-                    <div class="field">
-                      <ng-multiselect-dropdown
-                        *ngIf="dropdownSettingsUsuario && usuarios?.length"
-                        [settings]="dropdownSettingsUsuario"
-                        [data]="usuarios"
-                        [(ngModel)]="viaticoSolicitanteSelected"
-                        (onSelect)="onChangeViaticoSolicitante()"
-                        (onDeSelect)="onChangeViaticoSolicitante()"
-                      >
-                      </ng-multiselect-dropdown>
-                    </div>
-                  </div>
-                  <div class="cell col-sm-4 form-group">
-                    <label class="control-label">
-                      <span class="label-text">Tipo de proyecto</span>
-                    </label>
-                    <div class="field">
-                      <select
-                        class="form-control"
-                        [(ngModel)]="viaticoTipoProyecto"
-                      >
-                        <option value="">Seleccione...</option>
-                        <option value="PH">PH</option>
-                        <option value="PC">PC</option>
-                        <option value="PO">PO</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div
-                    class="cell col-sm-8 form-group"
-                    *ngIf="viaticoTipoProyecto"
-                  >
-                    <label class="control-label">
-                      <span class="label-text">Proyecto</span>
-                    </label>
-                    <div class="field">
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PH'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPH"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PC'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPC"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                      <ng-multiselect-dropdown
-                        *ngIf="viaticoTipoProyecto === 'PO'"
-                        [settings]="dropdownSettings"
-                        [data]="proyectosPO"
-                        [(ngModel)]="viaticoProyectoSelected"
-                      >
-                      </ng-multiselect-dropdown>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="alert alert-info mt-3">
-                  <i class="bi bi-info-circle-fill me-2"></i>
-                  <strong>Importante:</strong>
-                  <ul class="mb-0 mt-2">
-                    <li>Para editar un ítem, haz clic sobre él en la tabla</li>
-                  </ul>
-                </div>
+        <fieldset
+          [disabled]="bloqueado || !capturaDisponible"
+          class="fields-grid"
+        >
+          <div class="field">
+            <label for="viatico-fecha">Fecha *</label
+            ><input
+              id="viatico-fecha"
+              class="form-control"
+              type="date"
+              [(ngModel)]="requiredDate"
+              required
+            />
+          </div>
+          <div class="field span-two">
+            <label id="viatico-solicitante-label">Solicitado por *</label
+            ><ng-multiselect-dropdown
+              aria-labelledby="viatico-solicitante-label"
+              [placeholder]="'Selecciona una persona'"
+              [settings]="dropdownSettingsUsuario"
+              [data]="usuarios"
+              [(ngModel)]="viaticoSolicitanteSelected"
+              (onSelect)="onChangeViaticoSolicitante()"
+              (onDeSelect)="onChangeViaticoSolicitante()"
+              [disabled]="bloqueado || !capturaDisponible"
+            ></ng-multiselect-dropdown>
+          </div>
+          <div class="field">
+            <label for="viatico-tipo">Tipo de proyecto *</label
+            ><select
+              id="viatico-tipo"
+              class="form-select"
+              [(ngModel)]="viaticoTipoProyecto"
+              (ngModelChange)="onTipoProyectoChange()"
+              required
+            >
+              <option value="">Seleccionar</option>
+              <option value="PH">PH</option>
+              <option value="PC">PC</option>
+              <option value="PO">PO</option>
+            </select>
+          </div>
+          <div class="field span-two">
+            <label id="viatico-proyecto-label">Proyecto *</label
+            ><ng-multiselect-dropdown
+              aria-labelledby="viatico-proyecto-label"
+              [placeholder]="
+                viaticoTipoProyecto
+                  ? 'Selecciona un proyecto'
+                  : 'Primero selecciona el tipo'
+              "
+              [settings]="dropdownSettings"
+              [data]="proyectosDisponibles"
+              [(ngModel)]="viaticoProyectoSelected"
+              [disabled]="
+                bloqueado || !capturaDisponible || !viaticoTipoProyecto
+              "
+            ></ng-multiselect-dropdown>
+          </div>
+          <div class="field">
+            <label for="viatico-dias">Número de días *</label
+            ><input
+              id="viatico-dias"
+              class="form-control"
+              type="number"
+              min="1"
+              [(ngModel)]="numeroDias"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="viatico-personas">Número de personas *</label
+            ><input
+              id="viatico-personas"
+              class="form-control"
+              type="number"
+              min="1"
+              step="1"
+              [(ngModel)]="numeroPersonas"
+              (ngModelChange)="onNumeroPersonasChange()"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="viatico-saldo">Saldo inicial (MXN) *</label
+            ><input
+              id="viatico-saldo"
+              class="form-control"
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="viaticoPresupuesto"
+              (blur)="redondearSaldoInicial()"
+              required
+            />
+          </div>
+          <div class="attendees span-all" *ngIf="personasSeleccionadas.length">
+            <h3>Personal que asistirá</h3>
+            <div class="attendees-grid">
+              <div
+                class="field"
+                *ngFor="let persona of personasSeleccionadas; let i = index"
+              >
+                <label [id]="'viatico-persona-label-' + i"
+                  >Persona {{ i + 1 }} *</label
+                ><ng-multiselect-dropdown
+                  [attr.aria-labelledby]="'viatico-persona-label-' + i"
+                  [placeholder]="'Selecciona una persona'"
+                  [settings]="dropdownSettingsUsuario"
+                  [data]="usuarios"
+                  [(ngModel)]="personasSeleccionadas[i]"
+                  [disabled]="bloqueado || !capturaDisponible"
+                ></ng-multiselect-dropdown>
               </div>
+            </div>
+          </div>
+        </fieldset>
+        <div class="section-footer">
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            (click)="seccion = 'partidas'"
+          >
+            Continuar a partidas
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
 
-              <!-- Detalles del Viático -->
-              <div class="row mt-5">
-                <h5 class="text-start">Detalles del Viático</h5>
-
-                <table class="minimalistBlack mt-3 viatico-mode">
-                  <thead>
-                    <tr class="viatico-header">
-                      <th style="width: 10%">PART.</th>
-                      <th colspan="2" style="width: 50%">DESCRIPCIÓN</th>
-                      <th style="width: 40%; text-align: right">
-                        TOTAL APROX.
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      *ngFor="let item of items"
-                      (click)="seleccionarItem(item)"
-                      [class.selected]="selectedItem === item"
-                      data-bs-toggle="modal"
-                      data-bs-target="#modalEditar"
-                      class="hoverable-row justificar"
-                    >
-                      <td>{{ item.item }}</td>
-                      <td colspan="2">{{ item.description }}</td>
-                      <td style="text-align: right">
-                        {{ item.estimatedPrice | currency }}
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tfoot>
-                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Tarjeta de negocios:</b></td><td class="text-end">{{ resumen.negocios | currency:'MXN' }}</td></tr>
-                    <tr><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Otra:</b></td><td class="text-end">{{ resumen.otra | currency:'MXN' }}</td></tr>
-                    <tr *ngIf="resumen.pendiente > 0"><td colspan="2" class="bg-primary border-none"></td><td class="text-end"><b>Pendiente de clasificar:</b></td><td class="text-end">{{ resumen.pendiente | currency:'MXN' }}</td></tr>
-
-                    <tr>
-                      <td colspan="2" class="bg-primary border-none"></td>
-                      <td style="text-align: right"><b>Total:</b></td>
-                      <td style="text-align: right">
-                        {{ calcularTotal() | currency }}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colspan="2" class="bg-primary border-none"></td>
-                      <td style="text-align: right"><b>Sobrante:</b></td>
-                      <td style="text-align: right">
-                        {{ calcularSaldoActual() | currency }}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-                <small *ngIf="resumen.pendiente > 0" class="text-muted">El importe pendiente descuenta provisionalmente del saldo hasta clasificar sus comprobantes.</small>
-
-                <div class="d-flex justify-content-end mt-4 mb-3">
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-agregar"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalAgregarViatico"
-                    (click)="limpiarForm()"
-                    [disabled]="items.length >= 20"
+      <section
+        id="viatico-panel-partidas"
+        class="section-card"
+        [hidden]="seccion !== 'partidas'"
+        aria-labelledby="viatico-tab-partidas"
+      >
+        <div class="section-heading">
+          <div>
+            <h2>Partidas y comprobantes</h2>
+            <p class="muted">
+              {{ items.length }} de 20 partidas · Importes en MXN
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            [disabled]="bloqueado || !capturaDisponible || items.length >= 20"
+            (click)="seleccionarItem(null)"
+          >
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar partida
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table expenses-table">
+            <caption class="visually-hidden">
+              Partidas del viático, importe y estado de sus comprobantes
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Partida</th>
+                <th scope="col">Comprobación</th>
+                <th scope="col" class="text-end">Importe</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let item of items"
+                [class.editing-row]="selectedItem === item"
+              >
+                <td>
+                  <span class="part-number">{{
+                    item.item | number: "2.0-0"
+                  }}</span>
+                  {{ item.description }}
+                </td>
+                <td>
+                  <span [class.pending-text]="!partidaComprobada(item)">{{
+                    partidaComprobada(item)
+                      ? documentosActivos(item).length + " comprobante(s)"
+                      : documentosActivos(item).length
+                        ? "Completar datos"
+                        : "Sin comprobantes"
+                  }}</span
+                  ><small
+                    *ngIf="
+                      itemRequiereAclaraciones(item) &&
+                      documentosActivos(item).length
+                    "
+                    class="muted d-block"
+                    >Requiere aclaraciones por documento</small
                   >
-                    <i class="bi bi-plus-circle me-2"></i>Agregar Item
-                    <span *ngIf="items.length >= 20"> (Límite alcanzado)</span>
-                  </button>
-                </div>
-
-                <!-- Botón de envío -->
-                <div class="d-flex justify-content-end mt-4">
-                  <div class="btn-group gap-3">
+                </td>
+                <td class="text-end amount">
+                  {{ item.total | currency: "MXN" : "symbol-narrow" }}
+                </td>
+                <td>
+                  <div class="row-actions">
                     <button
-                      (click)="onSubmit()"
-                      class="btn btn-primary btn-enviar"
-                      [disabled]="!formValido()"
+                      type="button"
+                      class="btn btn-sm btn-link"
+                      [attr.aria-label]="'Editar partida ' + item.item"
+                      [disabled]="bloqueado || !capturaDisponible"
+                      (click)="seleccionarItem(item)"
                     >
-                      <i class="bi bi-send-fill me-2"></i>Enviar Viático
+                      Editar</button
+                    ><button
+                      type="button"
+                      class="btn btn-sm btn-link text-danger"
+                      [attr.aria-label]="'Eliminar partida ' + item.item"
+                      [disabled]="
+                        bloqueado || !capturaDisponible || editorAbierto
+                      "
+                      (click)="solicitarEliminarItem(item)"
+                    >
+                      Eliminar
                     </button>
                   </div>
-                </div>
-              </div>
-            </div>
+                </td>
+              </tr>
+              <tr *ngIf="!items.length">
+                <td colspan="4" class="empty-state">
+                  Agrega la primera partida. Puedes adjuntar sus comprobantes
+                  ahora o después de crear el viático.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          *ngIf="editorAbierto"
+          class="item-editor"
+          aria-labelledby="viatico-editor-title"
+        >
+          <div class="section-heading">
+            <h3 id="viatico-editor-title">
+              {{
+                selectedItem
+                  ? "Editar partida " + selectedItem.item
+                  : "Agregar partida"
+              }}
+            </h3>
+            <span class="muted">Pendiente de aplicar</span>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Agregar para Viáticos-->
-  <div
-    class="modal fade"
-    id="modalAgregarViatico"
-    tabindex="-1"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 class="modal-title fs-5">Agregar Item</h1>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <form (ngSubmit)="agregarItem($event)">
-            <div class="mb-3">
-              <label class="form-label">Descripción</label>
-              <select
-                name="description"
-                class="form-control"
-                [(ngModel)]="description"
-                (change)="onGastoChange()"
-                required
-              >
-                <option value="">Seleccione...</option>
-                <option *ngFor="let g of gastosViaticos" [value]="g.gasto">
-                  {{ g.gasto }}
-                </option>
-                <option value="Otro">Otro</option>
-              </select>
-            </div>
-
-            <!-- Campo adicional para "Otro" -->
-            <div class="mb-3" *ngIf="otroGastoSeleccionado">
-              <label class="form-label">Especifique el gasto</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="otroGastoDescripcion"
-                placeholder="Describa el gasto"
-                name="otroGastoDescripcion"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Precio Estimado</label>
-              <input
-                name="estimatedPrice"
-                type="number"
-                step="0.01"
-                class="form-control"
-                [(ngModel)]="estimatedPrice"
-                required
-                min="0.01"
-              />
-            </div>
-            <div class="modal-footer">
-              <button
-                type="button"
-                class="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Cerrar
-              </button>
-              <button
-                type="submit"
-                class="btn btn-primary"
-                data-bs-dismiss="modal"
-                [disabled]="!description || estimatedPrice <= 0"
-              >
-                Agregar
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Editar -->
-  <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 class="modal-title fs-5">Editar Item</h1>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <form (ngSubmit)="editarItem()">
-            <div class="mb-3">
-              <label class="form-label">Descripción</label>
-              <select
-                name="description"
-                class="form-control"
+          <fieldset [disabled]="bloqueado" class="fields-grid editor-fields">
+            <div class="field span-two">
+              <label for="viatico-descripcion">Descripción *</label
+              ><select
+                id="viatico-descripcion"
+                class="form-select"
                 [(ngModel)]="editedItem.description"
-                (change)="onGastoChangeEdit()"
-                required
               >
-                <option value="">Seleccione...</option>
-                <option *ngFor="let g of gastosViaticos" [value]="g.gasto">
-                  {{ g.gasto }}
+                <option value="">Seleccionar</option>
+                <option
+                  *ngFor="let gasto of gastosViaticos"
+                  [value]="gasto.gasto"
+                >
+                  {{ gasto.gasto }}
                 </option>
                 <option value="Otro">Otro</option>
               </select>
             </div>
-
-            <!-- Campo adicional para "Otro" en edición -->
-            <div class="mb-3" *ngIf="otroGastoSeleccionadoEdit">
-              <label class="form-label">Especifique el gasto</label>
-              <input
-                type="text"
+            <div class="field">
+              <label for="viatico-importe"
+                >{{
+                  comprobantesEdicionConImporte
+                    ? "Total de comprobantes"
+                    : "Importe estimado (MXN)"
+                }}
+                *</label
+              ><input
+                id="viatico-importe"
                 class="form-control"
-                [(ngModel)]="otroGastoDescripcionEdit"
-                placeholder="Describa el gasto"
-                name="otroGastoDescripcionEdit"
-                required
-              />
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Precio Estimado</label>
-              <input
-                name="estimatedPrice"
                 type="number"
-                step="0.01"
-                class="form-control"
-                [(ngModel)]="editedItem.estimatedPrice"
-                required
                 min="0.01"
+                step="0.01"
+                [(ngModel)]="editedItem.estimatedPrice"
+                [readonly]="comprobantesEdicionConImporte"
+                required
+              /><small *ngIf="comprobantesEdicionConImporte" class="muted"
+                >Se calcula con los comprobantes.</small
+              >
+            </div>
+            <div
+              *ngIf="editedItem.description === 'Otro'"
+              class="field span-all"
+            >
+              <label for="viatico-otro">Especifica el gasto *</label
+              ><input
+                id="viatico-otro"
+                class="form-control"
+                type="text"
+                [(ngModel)]="otroGastoDescripcionEdit"
+                required
               />
             </div>
-
-            <app-comprobantes-partida *ngIf="selectedItem"
-              [documentos]="documentosCargados[selectedItem.item]"
-              (changed)="alCambiarComprobantes()"
-              (processingChange)="leyendoXml = $event">
-            </app-comprobantes-partida>
-            <div class="modal-footer">
-              <button
-                type="button"
-                class="btn btn-secondary btn-1"
-                data-bs-dismiss="modal"
+            <div class="span-all">
+              <p
+                *ngIf="
+                  editedItem.description === 'Alimentos' ||
+                  editedItem.description === 'Otro'
+                "
+                class="alert alert-info"
               >
-                Cerrar
-              </button>
-              <button
-                type="button"
-                (click)="eliminarItem(selectedItem)"
-                class="btn btn-danger btn-1"
-                data-bs-dismiss="modal"
-              >
-                Eliminar
-              </button>
-              <button
-                type="submit"
-                class="btn btn-primary btn-1"
-                data-bs-dismiss="modal"
-              >
-                Guardar
-              </button>
+                Completa las aclaraciones de cada comprobante antes de finalizar
+                el viático.
+              </p>
+              <app-comprobantes-partida
+                [documentos]="documentosEdicion"
+                (changed)="alCambiarComprobantes()"
+                (processingChange)="leyendoXml = $event"
+              ></app-comprobantes-partida>
             </div>
-          </form>
+          </fieldset>
+          <p *ngIf="errorPartida" class="alert alert-danger" role="alert">
+            {{ errorPartida }}
+          </p>
+          <div class="editor-actions">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="bloqueado"
+              (click)="cancelarPartida()"
+            >
+              Cancelar</button
+            ><button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="bloqueado"
+              (click)="aplicarPartida()"
+            >
+              Aplicar a la captura
+            </button>
+          </div>
+          <p class="muted editor-help">
+            Aplicar actualiza esta captura. Usa Guardar cambios para conservarla
+            en el sistema.
+          </p>
         </div>
-      </div>
+      </section>
     </div>
+
+    <aside class="summary-card" aria-labelledby="viatico-resumen-title">
+      <h2 id="viatico-resumen-title">Resumen del viático</h2>
+      <dl>
+        <div>
+          <dt>Saldo inicial</dt>
+          <dd>{{ viaticoPresupuesto | currency: "MXN" : "symbol-narrow" }}</dd>
+        </div>
+        <div>
+          <dt>Tarjeta de negocios</dt>
+          <dd>{{ resumen.negocios | currency: "MXN" : "symbol-narrow" }}</dd>
+        </div>
+        <div>
+          <dt>Otra</dt>
+          <dd>{{ resumen.otra | currency: "MXN" : "symbol-narrow" }}</dd>
+        </div>
+        <div>
+          <dt>Por clasificar</dt>
+          <dd>{{ resumen.pendiente | currency: "MXN" : "symbol-narrow" }}</dd>
+        </div>
+        <div class="summary-total">
+          <dt>Total de partidas</dt>
+          <dd>{{ resumen.total | currency: "MXN" : "symbol-narrow" }}</dd>
+        </div>
+      </dl>
+      <div class="balance">
+        <span>{{
+          resumen.pendiente > 0 ? "Saldo provisional" : "Saldo restante"
+        }}</span
+        ><strong>{{
+          calcularSaldoActual() | currency: "MXN" : "symbol-narrow"
+        }}</strong
+        ><span class="muted">MXN</span>
+      </div>
+      <p class="muted">
+        Tarjeta de negocios no descuenta del saldo. Otra y por clasificar sí
+        descuentan.
+      </p>
+      <div class="completion-list">
+        <h3>Para completar</h3>
+        <ul>
+          <li [class.requirement-ok]="datosGeneralesValidos()">
+            <i
+              class="bi"
+              [class.bi-check-circle]="datosGeneralesValidos()"
+              [class.bi-circle]="!datosGeneralesValidos()"
+              aria-hidden="true"
+            ></i
+            >{{
+              datosGeneralesValidos()
+                ? "Datos generales completos"
+                : "Completar datos generales"
+            }}
+          </li>
+          <li
+            [class.requirement-ok]="items.length > 0 && !partidasSinComprobar"
+          >
+            <i
+              class="bi"
+              [class.bi-check-circle]="
+                items.length > 0 && !partidasSinComprobar
+              "
+              [class.bi-circle]="!items.length || partidasSinComprobar"
+              aria-hidden="true"
+            ></i
+            >{{
+              !items.length
+                ? "Agregar al menos una partida"
+                : partidasSinComprobar
+                  ? partidasSinComprobar + " partida(s) por comprobar"
+                  : "Todas las partidas comprobadas"
+            }}
+          </li>
+          <li [class.requirement-ok]="!partidasSinAclaraciones">
+            <i
+              class="bi"
+              [class.bi-check-circle]="!partidasSinAclaraciones"
+              [class.bi-circle]="partidasSinAclaraciones > 0"
+              aria-hidden="true"
+            ></i
+            >{{
+              partidasSinAclaraciones
+                ? partidasSinAclaraciones + " partida(s) requieren aclaraciones"
+                : "Aclaraciones sin pendientes"
+            }}
+          </li>
+        </ul>
+      </div>
+      <p *ngIf="resumen.pendiente > 0" class="pending-note">
+        {{ resumen.pendiente | currency: "MXN" : "symbol-narrow" }} sin
+        clasificar. Se descuentan provisionalmente del saldo.
+      </p>
+    </aside>
   </div>
+
+  <footer *ngIf="modo === 'nuevo' || viaticoSeleccionado" class="save-bar">
+    <div class="muted" role="status" aria-live="polite">
+      {{
+        isSaving
+          ? "Guardando..."
+          : completado
+            ? "Viático completado"
+            : editorAbierto
+              ? "Aplica o cancela la edición de la partida para guardar."
+              : hasChanges
+                ? "Cambios sin guardar"
+                : "Sin cambios pendientes"
+      }}
+    </div>
+    <div class="save-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!puedeGuardar"
+        (click)="guardar()"
+      >
+        {{
+          isSaving
+            ? "Guardando..."
+            : modo === "nuevo"
+              ? "Crear viático"
+              : "Guardar cambios"
+        }}</button
+      ><button
+        type="button"
+        class="btn btn-outline-success"
+        [disabled]="!puedeCompletar"
+        (click)="completarViatico()"
+      >
+        Completar viático
+      </button>
+    </div>
+  </footer>
+  <p
+    *ngIf="mensaje"
+    class="alert alert-info mt-3"
+    role="status"
+    aria-live="polite"
+  >
+    {{ mensaje }}
+  </p>
 </div>

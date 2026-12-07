@@ -1,4 +1,4 @@
-import { datosCfdi, dinero, efectoMovimientoSaldo, leerCfdi, normalizarComprobante, numeroPartida, resumenGastos } from './viaticos-comprobantes';
+import { comprobanteCompleto, descargarXml, datosCfdi, dinero, efectoMovimientoSaldo, leerCfdi, normalizarComprobante, numeroPartida, resumenGastos } from './viaticos-comprobantes';
 
 // Facturas sintéticas para pruebas; no son comprobantes fiscales reales.
 const xml = (options: { version?: string; prefix?: string; moneda?: string; tipo?: string; extra?: string; total?: string; taxes?: string; concepts?: string } = {}) => {
@@ -63,4 +63,20 @@ describe('Lectura y cálculo de comprobantes de viáticos', () => {
     expect(numeroPartida({ file_id: 'Factura_1_2_VTC001-2026' })).toBe(2);
     expect(datosCfdi({ cfdi_datos: '{incorrecto' })).toBeNull();
   });
+
+  it('permite editar facturas históricas sin XML y no permite borrar un XML ya guardado', () => {
+    const base = { id: 1, file_id: 'Factura_1_1_VTC001-2026', tarjeta: 'otra' as const, total: 100, concepto_documento: 'Histórico' };
+    expect(comprobanteCompleto(base)).toBeTrue();
+    expect(comprobanteCompleto({ ...base, xml_modificado: true, cfdi_xml: null })).toBeFalse();
+  });
+
+  it('descarga exactamente el XML almacenado con un nombre de archivo XML', async () => {
+    let downloaded: Blob | undefined; let nombre = '';
+    spyOn(URL, 'createObjectURL').and.callFake(blob => { downloaded = blob as Blob; return 'blob:prueba'; });
+    spyOn(URL, 'revokeObjectURL');
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function(this: HTMLAnchorElement) { nombre = this.download; });
+    const original = xml(); descargarXml({ cfdi_xml: original, cfdi_nombre: 'factura.xml' });
+    expect(nombre).toBe('factura.xml'); expect(await downloaded!.text()).toBe(original);
+  });
+
 });

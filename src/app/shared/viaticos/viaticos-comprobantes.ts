@@ -190,5 +190,20 @@ export function resumenGastos(items: { item: number; total?: number; estimatedPr
 }
 
 export function comprobanteCompleto(doc: ComprobanteGasto): boolean {
-  return !!(doc.tarjeta && Number(doc.total) > 0 && doc.concepto_documento?.trim() && (doc.id || doc.file));
+  const archivo = tipoComprobante(doc) === 'Factura'
+    ? (!!doc.id && !doc.xml_modificado) || !!(doc.cfdi_xml && datosCfdi(doc))
+    : !!(doc.id || doc.file);
+  return !!(doc.tarjeta && Number(doc.total) > 0 && doc.concepto_documento?.trim() && archivo);
+}
+
+/** Descarga el contenido original almacenado, sin reconstruir el CFDI. */
+export function descargarXml(doc: ComprobanteGasto): void {
+  if (!doc.cfdi_xml) return;
+  const nombre = (doc.cfdi_nombre || doc.cfdi_uuid || 'factura').split(/[\\/]/).pop()!.replace(/[<>:"|?*\u0000-\u001f]/g, '_');
+  const url = URL.createObjectURL(new Blob([doc.cfdi_xml], { type: 'application/xml;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = /\.xml$/i.test(nombre) ? nombre : nombre + '.xml';
+  document.body.appendChild(link);
+  try { link.click(); }
+  finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }

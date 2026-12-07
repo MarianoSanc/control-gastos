@@ -2,84 +2,233 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Global } from '../../global';
-import { ComprobanteGasto, DatosCfdi, datosCfdi, leerCfdi, nombreImpuesto } from './viaticos-comprobantes';
+import {
+  ComprobanteGasto,
+  DatosCfdi,
+  datosCfdi,
+  descargarXml,
+  leerCfdi,
+} from './viaticos-comprobantes';
 
 @Component({
   selector: 'app-comprobantes-partida',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  styles: [`summary { cursor: pointer; } summary:focus-visible { outline: 2px solid var(--bs-primary, #0d6efd); outline-offset: -2px; border-radius: 0.25rem; }`],
+  styles: [
+    `
+      summary {
+        cursor: pointer;
+      }
+      summary:focus-visible {
+        outline: 2px solid var(--bs-primary, #0d6efd);
+        outline-offset: -2px;
+        border-radius: 0.25rem;
+      }
+    `,
+  ],
   template: `
     <div class="border rounded p-3 mb-3">
       <h6>Comprobantes de la partida</h6>
-      <p class="small text-muted">Cada PDF o imagen representa un gasto. Puedes acompañar una factura con su XML para llenar sus datos. Importes en MXN.</p>
+      <p class="small text-muted">
+        Para facturas, agrega el XML; el PDF o imagen es opcional. Para otros
+        comprobantes, agrega un PDF o imagen. Importes en MXN.
+      </p>
       <div class="row g-2 mb-3">
-        <div class="col-12"><label class="form-label">Tipo de comprobante</label>
-          <select class="form-select form-select-sm" [(ngModel)]="nuevoTipo" [ngModelOptions]="{standalone:true}">
-            <option value="Factura">Factura</option><option value="Otro">Otro</option>
+        <div class="col-12">
+          <label class="form-label">Tipo de comprobante</label>
+          <select
+            class="form-select form-select-sm"
+            [(ngModel)]="nuevoTipo"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="leyendoXml"
+          >
+            <option value="Factura">Factura</option>
+            <option value="Otro">Otro</option>
           </select>
         </div>
-        <div class="col-12"><label class="form-label">Agregar PDF o imagen</label>
-          <input type="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" multiple (change)="agregar($event)" />
+        <div *ngIf="nuevoTipo === 'Factura'" class="col-12">
+          <label class="form-label">Agregar facturas (XML)</label>
+          <input
+            type="file"
+            class="form-control form-control-sm"
+            accept=".xml"
+            multiple
+            [disabled]="leyendoXml"
+            (change)="agregarFacturas($event)"
+          />
+        </div>
+        <div *ngIf="nuevoTipo === 'Otro'" class="col-12">
+          <label class="form-label">Agregar PDF o imagen</label>
+          <input
+            type="file"
+            class="form-control form-control-sm"
+            accept=".pdf,.jpg,.jpeg,.png"
+            multiple
+            (change)="agregar($event)"
+          />
         </div>
       </div>
-      <div *ngIf="error" class="alert alert-danger py-2" role="alert">{{ error }}</div>
-      <ng-container *ngFor="let doc of documentos; let i = index">
+      <div *ngIf="error" class="alert alert-danger py-2" role="alert">
+        {{ error }}
+      </div>
+      <ng-container *ngFor="let doc of documentos">
         <details *ngIf="!doc.deleted" class="bg-light border rounded mb-2">
           <summary class="p-3">
-            <strong class="text-break">{{ doc.file_name || doc.name }}</strong>
-            <span class="badge ms-1" [class.bg-success]="doc.tipoDocumento === 'Factura'" [class.bg-secondary]="doc.tipoDocumento !== 'Factura'">{{ doc.tipoDocumento }}</span>
+            <strong class="text-break">{{
+              doc.cfdi_nombre || doc.file_name || doc.name
+            }}</strong>
+            <span
+              class="badge ms-1"
+              [class.bg-success]="doc.tipoDocumento === 'Factura'"
+              [class.bg-secondary]="doc.tipoDocumento !== 'Factura'"
+              >{{ doc.tipoDocumento }}</span
+            >
             <span class="d-block small text-muted mt-1">
-              {{ doc.tarjeta === 'negocios' ? 'Tarjeta de negocios' : doc.tarjeta === 'otra' ? 'Otra' : 'Pago pendiente de seleccionar' }}
-              · <ng-container *ngIf="doc.total != null; else sinImporte">{{ doc.total | currency:'MXN' }}</ng-container>
+              {{
+                doc.tarjeta === 'negocios'
+                  ? 'Tarjeta de negocios'
+                  : doc.tarjeta === 'otra'
+                    ? 'Otra'
+                    : 'Pago pendiente de seleccionar'
+              }}
+              ·
+              <ng-container *ngIf="doc.total != null; else sinImporte">{{
+                doc.total | currency: 'MXN'
+              }}</ng-container>
               <ng-template #sinImporte>Importe pendiente</ng-template>
-              <span *ngIf="doc.cfdi_nombre" class="badge bg-info text-dark ms-1">XML adjunto</span>
+              <span *ngIf="doc.cfdi_nombre" class="badge bg-info text-dark ms-1"
+                >XML adjunto</span
+              >
             </span>
           </summary>
           <div class="px-3 pb-3">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-              <a *ngIf="doc.file_path" [href]="url(doc.file_path)" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Ver comprobante</a>
-              <button type="button" class="btn btn-sm btn-outline-danger ms-auto" (click)="quitar(doc)">Quitar</button>
+              <a
+                *ngIf="doc.file_path"
+                [href]="url(doc.file_path)"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-sm btn-outline-primary"
+                >Ver PDF o imagen</a
+              >
+              <button
+                *ngIf="doc.cfdi_xml"
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="descargarXml(doc)"
+              >
+                Descargar XML
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-auto"
+                (click)="quitar(doc)"
+              >
+                Quitar comprobante
+              </button>
             </div>
             <div class="row g-2">
-              <div class="col-sm-6"><label class="form-label small">Pagado con *</label>
-                <select class="form-select form-select-sm" [(ngModel)]="doc.tarjeta" [ngModelOptions]="{standalone:true}" (ngModelChange)="cambio(doc)">
-                  <option value="">Seleccione...</option><option value="negocios">Tarjeta de negocios</option><option value="otra">Otra</option>
+              <div class="col-sm-6">
+                <label class="form-label small">Pagado con *</label>
+                <select
+                  class="form-select form-select-sm"
+                  [(ngModel)]="doc.tarjeta"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="cambio(doc)"
+                >
+                  <option value="">Seleccione...</option>
+                  <option value="negocios">Tarjeta de negocios</option>
+                  <option value="otra">Otra</option>
                 </select>
               </div>
-              <div class="col-sm-6"><label class="form-label small">Importe del gasto (MXN) *</label>
-                <input type="number" class="form-control form-control-sm" min="0.01" step="0.01" [(ngModel)]="doc.total" [ngModelOptions]="{standalone:true}" (ngModelChange)="cambio(doc)" />
+              <div class="col-sm-6">
+                <label class="form-label small"
+                  >Importe del gasto (MXN) *</label
+                >
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  min="0.01"
+                  step="0.01"
+                  [(ngModel)]="doc.total"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="cambio(doc)"
+                />
               </div>
-              <div class="col-12"><label class="form-label small">¿A qué corresponde el gasto? *</label>
-                <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="doc.concepto_documento" [ngModelOptions]="{standalone:true}" (ngModelChange)="cambio(doc)"></textarea>
+              <div class="col-12">
+                <label class="form-label small"
+                  >¿A qué corresponde el gasto? *</label
+                >
+                <textarea
+                  class="form-control form-control-sm"
+                  rows="2"
+                  [(ngModel)]="doc.concepto_documento"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="cambio(doc)"
+                ></textarea>
               </div>
-              <div class="col-12"><label class="form-label small">Aclaraciones (personas, motivo u otros detalles)</label>
-                <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="doc.aclaraciones" [ngModelOptions]="{standalone:true}" (ngModelChange)="cambio(doc)"></textarea>
+              <div class="col-12">
+                <label class="form-label small"
+                  >Aclaraciones (personas, motivo u otros detalles)</label
+                >
+                <textarea
+                  class="form-control form-control-sm"
+                  rows="2"
+                  [(ngModel)]="doc.aclaraciones"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="cambio(doc)"
+                ></textarea>
               </div>
-              <div *ngIf="doc.tipoDocumento === 'Factura'" class="col-12">
-                <label class="form-label small">XML de esta factura (opcional)</label>
-                <input type="file" class="form-control form-control-sm" accept=".xml" [disabled]="leyendoXml" (change)="adjuntarXml($event, doc)" />
-                <small *ngIf="doc.cfdi_nombre" class="d-block mt-1">{{ doc.cfdi_nombre }}
-                  <button type="button" class="btn btn-sm btn-link" (click)="quitarXml(doc)">Quitar XML</button>
-                </small>
-              </div>
+              <ng-container *ngIf="doc.tipoDocumento === 'Factura'">
+                <div class="col-12">
+                  <label class="form-label small">XML de esta factura</label>
+                  <input
+                    type="file"
+                    class="form-control form-control-sm"
+                    accept=".xml"
+                    [disabled]="leyendoXml"
+                    (change)="adjuntarXml($event, doc)"
+                  />
+                  <small
+                    *ngIf="doc.cfdi_nombre"
+                    class="d-block mt-1 text-break"
+                    >{{ doc.cfdi_nombre }}</small
+                  >
+                </div>
+                <!-- <div class="col-12">
+                  <label class="form-label small">PDF o imagen (opcional)</label>
+                  <input type="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" [disabled]="leyendoXml" (change)="adjuntarSoporte($event, doc)" />
+                  <small *ngIf="doc.file" class="d-block mt-1 text-break">{{ doc.file.name }}
+                    <button type="button" class="btn btn-sm btn-link" (click)="quitarSoportePendiente(doc)">Quitar selección</button>
+                  </small>
+                </div> -->
+              </ng-container>
             </div>
-            <small class="d-block mt-2" [class.text-info]="doc.tarjeta === 'negocios'">{{ doc.tarjeta === 'negocios' ? 'Este gasto no descuenta del saldo de viáticos.' : doc.tarjeta === 'otra' ? 'Este gasto descuenta del saldo de viáticos.' : 'Selecciona el medio de pago de este comprobante.' }}</small>
-            <div *ngIf="cfdi(doc) as xml" class="alert alert-info mt-2 mb-0 py-2 small">
-              <strong>Datos del XML</strong><br />{{ xml.proveedor }} · {{ xml.rfc }} · {{ xml.fecha }}<br />
-              Folio fiscal: <span class="text-break">{{ xml.uuid }}</span><br />
-              Subtotal: {{ xml.subtotal | currency:'MXN' }} · Descuento: {{ xml.descuento | currency:'MXN' }} · Total: {{ xml.total | currency:'MXN' }}
-              <details class="mt-1"><summary>Conceptos e impuestos</summary>
-                <ul class="mb-1"><li *ngFor="let concepto of xml.conceptos">{{ concepto }}</li></ul>
-                <div *ngFor="let impuesto of xml.impuestos">{{ nombreImpuesto(impuesto) }} {{ impuesto.factor }}<span *ngIf="impuesto.tasa !== null"> ({{ impuesto.tasa * 100 | number:'1.0-6' }}%)</span>: {{ impuesto.importe | currency:'MXN' }}</div>
-              </details>
-              <div *ngFor="let warning of xml.advertencias" class="text-danger">{{ warning }}</div>
-              <div *ngIf="importeDistinto(doc, xml)" class="text-danger">El importe capturado difiere del total del XML; se mostrará al validador.</div>
+            <small
+              class="d-block mt-2"
+              [class.text-info]="doc.tarjeta === 'negocios'"
+              >{{
+                doc.tarjeta === 'negocios'
+                  ? 'Este gasto no descuenta del saldo de viáticos.'
+                  : doc.tarjeta === 'otra'
+                    ? 'Este gasto descuenta del saldo de viáticos.'
+                    : 'Selecciona el medio de pago de este comprobante.'
+              }}</small
+            >
+            <div *ngIf="cfdi(doc) as xml" class="small text-danger mt-2">
+              <div *ngFor="let warning of xml.advertencias">{{ warning }}</div>
+              <div *ngIf="importeDistinto(doc, xml)">
+                El importe capturado difiere del total del XML; se mostrará al
+                validador.
+              </div>
             </div>
           </div>
         </details>
       </ng-container>
-      <p *ngIf="!activos" class="small text-muted mb-0">Sin comprobantes. El importe de la partida quedará pendiente de clasificar.</p>
+      <p *ngIf="!activos" class="small text-muted mb-0">
+        Sin comprobantes. El importe de la partida quedará pendiente de
+        clasificar.
+      </p>
       <p *ngIf="leyendoXml" class="small mb-0" role="status">Leyendo XML...</p>
     </div>
   `,
@@ -88,48 +237,187 @@ export class ComprobantesPartidaComponent {
   @Input() documentos: ComprobanteGasto[] = [];
   @Output() changed = new EventEmitter<void>();
   @Output() processingChange = new EventEmitter<boolean>();
-  nombreImpuesto = nombreImpuesto;
+  descargarXml = descargarXml;
   nuevoTipo: 'Factura' | 'Otro' = 'Factura';
   leyendoXml = false;
   error = '';
-  get activos(): number { return this.documentos.filter(doc => !doc.deleted).length; }
-  cfdi(doc: ComprobanteGasto): DatosCfdi | null { return datosCfdi(doc); }
-  importeDistinto(doc: ComprobanteGasto, xml: DatosCfdi): boolean { return Math.abs(Number(doc.total || 0) - xml.total) > 0.01; }
-  url(file: string): string { return Global.URLViatico.replace(/api\/$/, '') + file.replace(/^\.\.\//, ''); }
-  cambio(doc: ComprobanteGasto): void { doc.modificado = true; this.changed.emit(); }
-  quitar(doc: ComprobanteGasto): void { doc.deleted = 1; this.cambio(doc); }
+  get activos(): number {
+    return this.documentos.filter((doc) => !doc.deleted).length;
+  }
+  cfdi(doc: ComprobanteGasto): DatosCfdi | null {
+    return datosCfdi(doc);
+  }
+  importeDistinto(doc: ComprobanteGasto, xml: DatosCfdi): boolean {
+    return Math.abs(Number(doc.total || 0) - xml.total) > 0.01;
+  }
+  url(file: string): string {
+    return (
+      Global.URLViatico.replace(/api\/$/, '') + file.replace(/^\.\.\//, '')
+    );
+  }
+  cambio(doc: ComprobanteGasto): void {
+    doc.modificado = true;
+    this.changed.emit();
+  }
+  quitar(doc: ComprobanteGasto): void {
+    doc.deleted = 1;
+    this.cambio(doc);
+  }
+
+  private validarSoporte(file: File): void {
+    if (
+      !/\.(pdf|jpe?g|png)$/i.test(file.name) ||
+      !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) ||
+      file.size < 1 ||
+      file.size > 15 * 1024 * 1024
+    ) {
+      throw new Error('Selecciona PDF, JPG o PNG de hasta 15 MB.');
+    }
+  }
+
   agregar(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.error = '';
     for (const file of Array.from(input.files || [])) {
-      if (!/\.(pdf|jpe?g|png)$/i.test(file.name) || !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) || file.size > 15 * 1024 * 1024) {
-        this.error = 'Selecciona PDF, JPG o PNG de hasta 15 MB.'; continue;
+      try {
+        this.validarSoporte(file);
+        if (
+          this.documentos.some(
+            (doc) =>
+              !doc.deleted &&
+              doc.file?.name === file.name &&
+              doc.file?.size === file.size,
+          )
+        )
+          throw new Error(
+            'Uno de los archivos ya está seleccionado en esta partida.',
+          );
+        this.documentos.push({
+          file,
+          name: file.name,
+          tipoDocumento: 'Otro',
+          tarjeta: '',
+          total: null,
+          concepto_documento: '',
+          aclaraciones: '',
+          modificado: true,
+        });
+      } catch (error) {
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'No se pudo agregar el comprobante.';
       }
-      if (this.documentos.some(doc => !doc.deleted && doc.file?.name === file.name && doc.file?.size === file.size)) {
-        this.error = 'Uno de los archivos ya está seleccionado en esta partida.'; continue;
-      }
-      this.documentos.push({ file, name: file.name, tipoDocumento: this.nuevoTipo, tarjeta: '', total: null, concepto_documento: '', aclaraciones: '', modificado: true });
     }
     input.value = '';
     this.changed.emit();
   }
+
+  async agregarFacturas(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length || this.leyendoXml) return;
+    this.error = '';
+    this.leyendoXml = true;
+    this.processingChange.emit(true);
+    const errors: string[] = [];
+    try {
+      for (const file of files) {
+        try {
+          const doc: ComprobanteGasto = {
+            name: file.name,
+            tipoDocumento: 'Factura',
+            tarjeta: '',
+            aclaraciones: '',
+          };
+          await this.leerXml(file, doc);
+          this.documentos.push(doc);
+          this.cambio(doc);
+        } catch (error) {
+          errors.push(
+            file.name +
+              ': ' +
+              (error instanceof Error
+                ? error.message
+                : 'No se pudo leer el XML.'),
+          );
+        }
+      }
+      this.error = errors.join(' ');
+    } finally {
+      this.leyendoXml = false;
+      this.processingChange.emit(false);
+    }
+  }
+
+  private async leerXml(file: File, doc: ComprobanteGasto): Promise<void> {
+    if (
+      !/\.xml$/i.test(file.name) ||
+      file.size < 1 ||
+      file.size > 2 * 1024 * 1024
+    )
+      throw new Error('Selecciona un XML de hasta 2 MB.');
+    const content = await file.text();
+    const xml = leerCfdi(content);
+    if (
+      this.documentos.some(
+        (other) =>
+          other !== doc &&
+          !other.deleted &&
+          datosCfdi(other)?.uuid === xml.uuid,
+      )
+    )
+      throw new Error('Este folio fiscal ya está adjunto en esta partida.');
+    doc.cfdi_xml = content;
+    doc.cfdi_nombre = file.name;
+    doc.cfdi_datos = xml;
+    doc.cfdi_uuid = xml.uuid;
+    doc.xml_modificado = true;
+    doc.total = xml.total;
+    doc.concepto_documento = xml.conceptos.join('; ');
+  }
+
   async adjuntarXml(event: Event, doc: ComprobanteGasto): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0]; input.value = ''; if (!file) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.leyendoXml) return;
     this.error = '';
-    if (!/\.xml$/i.test(file.name) || file.size > 2 * 1024 * 1024) { this.error = 'Selecciona un XML de hasta 2 MB.'; return; }
-    this.leyendoXml = true; this.processingChange.emit(true);
+    this.leyendoXml = true;
+    this.processingChange.emit(true);
     try {
-      const content = await file.text(); const xml = leerCfdi(content);
-      if (this.documentos.some(other => other !== doc && !other.deleted && datosCfdi(other)?.uuid === xml.uuid)) throw new Error('Este folio fiscal ya está adjunto en esta partida.');
-      doc.cfdi_xml = content; doc.cfdi_nombre = file.name; doc.cfdi_datos = xml; doc.cfdi_uuid = xml.uuid;
-      doc.xml_modificado = true; doc.total = xml.total; doc.concepto_documento = xml.conceptos.join('; ');
+      await this.leerXml(file, doc);
       this.cambio(doc);
-    } catch (error) { this.error = error instanceof Error ? error.message : 'No se pudo leer el XML.'; }
-    finally { this.leyendoXml = false; this.processingChange.emit(false); }
+    } catch (error) {
+      this.error =
+        error instanceof Error ? error.message : 'No se pudo leer el XML.';
+    } finally {
+      this.leyendoXml = false;
+      this.processingChange.emit(false);
+    }
   }
-  quitarXml(doc: ComprobanteGasto): void {
-    doc.cfdi_xml = null; doc.cfdi_datos = null; doc.cfdi_uuid = null; doc.cfdi_nombre = null;
-    doc.xml_modificado = true; this.cambio(doc);
+
+  adjuntarSoporte(event: Event, doc: ComprobanteGasto): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.error = '';
+    try {
+      this.validarSoporte(file);
+      doc.file = file;
+      this.cambio(doc);
+    } catch (error) {
+      this.error =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo agregar el archivo.';
+    }
+  }
+
+  quitarSoportePendiente(doc: ComprobanteGasto): void {
+    doc.file = undefined;
+    this.cambio(doc);
   }
 }

@@ -6,6 +6,7 @@
   ],
   "include": [
     "src/app/shared/viaticos/**/*.spec.ts",
+    "src/app/viaticos/viaticos.component.spec.ts",
     "src/**/*.d.ts"
   ]
 }

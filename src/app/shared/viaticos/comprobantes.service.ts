@@ -16,14 +16,14 @@ export class ComprobantesService {
       for (const doc of docs) {
         if (doc.deleted && !doc.id) continue;
         if (doc.id && !doc.modificado) continue;
-        if (!doc.deleted && !comprobanteCompleto(doc)) throw new Error(`Completa el medio de pago, importe y concepto de los comprobantes de la partida ${partida}.`);
+        if (!doc.deleted && !comprobanteCompleto(doc)) throw new Error(`Completa el medio de pago, importe y concepto; adjunta XML para facturas nuevas o PDF/imagen para otros comprobantes de la partida ${partida}.`);
         if (!doc.id && !doc.carga_id) doc.carga_id = nuevaCargaId();
         const form = new FormData();
         if (doc.carga_id) form.append('carga_id', doc.carga_id);
         form.append('bd', database); form.append('viatico_id', viatico); form.append('item_number', partida);
         if (doc.id) form.append('id', String(doc.id));
         if (doc.deleted) form.append('eliminar', '1');
-        if (doc.file) form.append('file', doc.file, doc.name || doc.file.name);
+        if (doc.file) form.append('file', doc.file, doc.file.name);
         form.append('metadata', JSON.stringify({ tarjeta: doc.tarjeta, total: doc.total, concepto_documento: doc.concepto_documento || '',
           aclaraciones: doc.aclaraciones || '', tipo_documento: doc.tipoDocumento || 'Otro', xml_modificado: !!doc.xml_modificado, cfdi_nombre: doc.cfdi_nombre || '' }));
         if (doc.xml_modificado) form.append('cfdi_xml', doc.cfdi_xml || '');
