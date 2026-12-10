@@ -61,6 +61,84 @@ describe('Flujo unificado de viáticos', () => {
     expect(component.hasChanges).toBeTrue(); expect(component.editorAbierto).toBeFalse();
   });
 
+  it('asigna el importe de la partida a una factura sin XML y permite comprobarla', async () => {
+    llenar(); await component.guardar(); await component.seleccionarItem(component.items[0]);
+    component.documentosEdicion = [{ tipoDocumento: 'Factura', tarjeta: 'otra',
+      file: new File(['factura'], 'factura.pdf', { type: 'application/pdf' }), modificado: true }];
+    component.alCambiarComprobantes();
+    expect(component.comprobantesEdicionConImporte).toBeFalse();
+    expect(component.documentosEdicion[0].total).toBe(300);
+    component.editedItem.estimatedPrice = 350; component.actualizarImporteFacturaSinXml(); component.aplicarPartida();
+    expect(component.items[0].total).toBe(350); expect(component.documentosCargados[1][0].total).toBe(350);
+    expect(component.documentosCargados[1][0].concepto_documento).toBe('Hospedaje');
+    expect(component.calcularSaldoActual()).toBe(150); expect(component.puedeCompletar).toBeTrue();
+  });
+
+  it('descuenta los otros comprobantes del importe asignado a la factura sin XML', async () => {
+    llenar(); await component.seleccionarItem(component.items[0]);
+    component.documentosEdicion = [
+      { tipoDocumento: 'Factura', tarjeta: 'otra', file: new File(['pdf'], 'factura.pdf', { type: 'application/pdf' }) },
+      { id: 2, tipoDocumento: 'Otro', tarjeta: 'negocios', total: 100, concepto_documento: 'Ticket' },
+    ];
+    component.alCambiarComprobantes(); component.aplicarPartida();
+    expect(component.items[0].total).toBe(300); expect(component.documentosCargados[1][0].total).toBe(200);
+    expect(component.calcularTotal()).toBe(300); expect(component.calcularSaldoActual()).toBe(300);
+  });
+
+  it('impide aplicar una factura sin XML sin importe disponible y conserva su archivo', async () => {
+    llenar(); await component.seleccionarItem(component.items[0]);
+    const pdf = new File(['pdf'], 'factura.pdf', { type: 'application/pdf' });
+    component.documentosEdicion = [
+      { tipoDocumento: 'Factura', tarjeta: 'otra', file: pdf },
+      { id: 2, tipoDocumento: 'Otro', tarjeta: 'negocios', total: 300, concepto_documento: 'Ticket' },
+    ];
+    component.alCambiarComprobantes(); component.aplicarPartida();
+    expect(component.editorAbierto).toBeTrue(); expect(component.errorPartida).toContain('factura sin XML');
+    expect(component.documentosEdicion[0].file).toBe(pdf); expect(component.documentosCargados[1]).toBeUndefined();
+  });
+
+  it('conserva los importes propios de varias facturas históricas sin XML', async () => {
+    llenar(); component.documentosCargados = { 1: [
+      { id: 1, tipoDocumento: 'Factura', tarjeta: 'otra', total: 100 },
+      { id: 2, tipoDocumento: 'Factura', tarjeta: 'negocios', total: 200 },
+    ] };
+    await component.seleccionarItem(component.items[0]); component.alCambiarComprobantes(); component.aplicarPartida();
+    expect(component.documentosCargados[1].map(doc => doc.total)).toEqual([100, 200]);
+    expect(component.items[0].total).toBe(300); expect(component.calcularSaldoActual()).toBe(400);
+  });
+
+  it('envía varios Otros sin importe ni concepto para que RH los complete sin repartir el estimado', async () => {
+    llenar(); await component.guardar(); await component.seleccionarItem(component.items[0]);
+    component.documentosEdicion = [
+      { tipoDocumento: 'Otro', tarjeta: 'otra', total: null, concepto_documento: '', file: new File(['pdf'], 'uno.pdf', { type: 'application/pdf' }) },
+      { tipoDocumento: 'Otro', tarjeta: 'negocios', total: null, concepto_documento: '', file: new File(['imagen'], 'dos.png', { type: 'image/png' }) },
+    ];
+    component.alCambiarComprobantes();
+    expect(component.comprobantesEdicionConImporte).toBeFalse(); expect(component.editedItem.estimatedPrice).toBe(300);
+    component.aplicarPartida(); expect(component.editorAbierto).toBeFalse();
+    expect(component.documentosCargados[1].map(doc => doc.total)).toEqual([null, null]);
+    expect(component.documentosCargados[1].map(doc => doc.concepto_documento)).toEqual(['', '']);
+    expect(component.calcularTotal()).toBe(300); expect(component.resumen.pendiente).toBe(300);
+    expect(component.comprobantesPendientesRh).toBe(2); expect(component.importesPendientesRh).toBe(2);
+    expect(component.partidaComprobada(component.items[0])).toBeFalse();
+    expect(component.partidaListaParaValidacion(component.items[0])).toBeTrue(); expect(component.puedeCompletar).toBeTrue();
+    await component.guardar(true); expect(component.completado).toBeTrue();
+  });
+
+  it('conserva importes capturados y exige archivo, sin pedir aclaraciones a Otro', async () => {
+    llenar(); await component.guardar(); component.items[0].description = 'Alimentos';
+    component.documentosCargados = { 1: [
+      { id: 40, tipoDocumento: 'Otro', tarjeta: 'otra', total: 100, concepto_documento: '' },
+      { id: 41, tipoDocumento: 'Otro', tarjeta: 'otra', total: null, concepto_documento: '' },
+    ] };
+    expect(component.resumen.otra).toBe(100); expect(component.resumen.pendiente).toBe(200);
+    expect(component.partidasSinAclaraciones).toBe(0);
+    expect(component.puedeCompletar).toBeTrue();
+    component.documentosCargados[1][0].total = 400; expect(component.puedeCompletar).toBeFalse();
+    component.documentosCargados[1][0].total = 100;
+    component.documentosCargados[1][1].id = undefined; expect(component.puedeCompletar).toBeFalse();
+  });
+
   it('conserva la identidad y elimina lógicamente comprobantes al quitar una partida', () => {
     llenar(); const first = component.items[0], second = partida(4, 200); component.items.push(second);
     component.documentosCargados = { 1: [{ id: 9, total: 300 }], 4: [{ id: 12, total: 200 }] };
@@ -92,11 +170,50 @@ describe('Flujo unificado de viáticos', () => {
     component.leyendoXml = false; await component.seleccionarItem(component.items[0]); expect(component.puedeGuardar).toBeFalse();
   });
 
-  it('exige aclaraciones de Alimentos y Otro para completar, permitiendo guardar antes', () => {
+  it('exige aclaraciones de las facturas de Alimentos para completar, permitiendo guardar antes', () => {
     llenar(); component.modo = 'existente'; component.viaticoSeleccionado = { name: 'VTC001-2026' }; component.items[0].description = 'Alimentos';
-    component.documentosCargados = { 1: [{ id: 1, tarjeta: 'otra', total: 300, concepto_documento: 'Comida' }] };
+    component.documentosCargados = { 1: [{ id: 1, tipoDocumento: 'Factura', tarjeta: 'otra', total: 300, concepto_documento: 'Comida' }] };
     expect(component.puedeGuardar).toBeTrue(); expect(component.puedeCompletar).toBeFalse(); expect(component.partidasSinAclaraciones).toBe(1);
     component.documentosCargados[1][0].aclaraciones = 'Persona de prueba'; expect(component.puedeCompletar).toBeTrue();
+  });
+
+  it('crea, guarda y completa una partida nueva de Otros sin monto, concepto ni aclaraciones', async () => {
+    llenar(); component.items = []; await component.seleccionarItem(null);
+    component.editedItem = { description: 'Alimentos', estimatedPrice: 0 };
+    component.documentosEdicion = [{ tipoDocumento: 'Otro', tarjeta: 'otra', total: null,
+      concepto_documento: '', aclaraciones: '', file: new File(['ticket'], 'ticket.pdf', { type: 'application/pdf' }) }];
+    component.alCambiarComprobantes();
+    expect(component.importePartidaOpcional).toBeTrue(); expect(component.editorRequiereAclaraciones).toBeFalse();
+    component.aplicarPartida(); expect(component.errorPartida).toBe(''); expect(component.editorAbierto).toBeFalse();
+    expect(component.items[0].total).toBe(0); expect(component.documentosCargados[1][0].total).toBeNull();
+    expect(component.partidasSinAclaraciones).toBe(0); expect(component.puedeGuardar).toBeTrue();
+    await component.guardar(); expect(component.modo).toBe('existente'); expect(component.puedeCompletar).toBeTrue();
+    await component.guardar(true); expect(component.completado).toBeTrue();
+  });
+
+  it('en partidas mixtas exige aclaraciones sólo a la factura y mantiene obligatorio su importe', async () => {
+    llenar(); component.modo = 'existente'; component.viaticoSeleccionado = { name: 'VTC001-2026' };
+    component.items[0].description = 'Otro/Traslado';
+    component.documentosCargados = { 1: [
+      { id: 1, tipoDocumento: 'Factura', tarjeta: 'otra', total: 300, concepto_documento: 'Traslado' },
+      { id: 2, tipoDocumento: 'Otro', tarjeta: 'otra', total: null, concepto_documento: '', aclaraciones: '' },
+    ] };
+    expect(component.partidasSinAclaraciones).toBe(1); expect(component.puedeCompletar).toBeFalse();
+    component.documentosCargados[1][0].aclaraciones = 'Personal asistente';
+    expect(component.partidasSinAclaraciones).toBe(0); expect(component.puedeCompletar).toBeTrue();
+    await component.seleccionarItem(component.items[0]); expect(component.importePartidaOpcional).toBeFalse();
+    component.editedItem.estimatedPrice = 0; component.aplicarPartida();
+    expect(component.editorAbierto).toBeTrue(); expect(component.errorPartida).toContain('mayor a cero');
+  });
+
+  it('permite pendiente el importe de Otro pero sigue rechazando importes negativos', async () => {
+    llenar(); await component.seleccionarItem(null); component.editedItem = { description: 'Otro', estimatedPrice: -1 };
+    component.otroGastoDescripcionEdit = 'Traslado';
+    component.documentosEdicion = [{ id: 1, tipoDocumento: 'Otro', tarjeta: 'otra', total: null, aclaraciones: '' }];
+    component.aplicarPartida(); expect(component.editorAbierto).toBeTrue(); expect(component.errorPartida).toContain('cero o mayor');
+    component.editedItem.estimatedPrice = 0; component.aplicarPartida();
+    expect(component.editorAbierto).toBeFalse(); expect(component.items[1].total).toBe(0);
+    expect(component.itemRequiereAclaraciones(component.items[1])).toBeFalse();
   });
 
   it('mantiene el presupuesto guardado y carga personas con identificadores numéricos', async () => {

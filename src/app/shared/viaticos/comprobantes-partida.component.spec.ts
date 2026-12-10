@@ -13,7 +13,7 @@ describe('Captura por comprobante', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('input[accept=".xml"]').length).toBe(2);
     expect(el.textContent).toContain('Este gasto no descuenta'); expect(el.textContent).toContain('Este gasto descuenta');
-    expect(el.querySelectorAll('select').length).toBe(3);
+    expect(el.querySelectorAll('select').length).toBe(4);
   });
   it('una eliminación queda pendiente hasta guardar y no borra archivos directamente', () => {
     const doc = { id: 4, tipoDocumento: 'Factura' as const, tarjeta: 'otra' as const };
@@ -54,13 +54,122 @@ describe('Captura por comprobante', () => {
     component.quitarSoportePendiente(doc); expect(doc.file).toBeUndefined(); expect(doc.total).toBe(116);
   });
 
-  it('mantiene la carga de PDF o imagen para Otro y rechaza usar un XML como soporte', () => {
+  it('inicia Otro con pago Otra, permite cambiarlo y rechaza usar un XML como soporte', async () => {
     const component = fixture.componentInstance; component.nuevoTipo = 'Otro'; fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement; expect(el.querySelector('input[accept=".xml"]')).toBeNull();
     component.agregar(seleccion([new File(['imagen'], 'ticket.png', { type: 'image/png' })]));
     expect(component.documentos[0].tipoDocumento).toBe('Otro'); expect(component.documentos[0].file).toBeDefined();
+    expect(component.documentos[0].tarjeta).toBe('otra');
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    const pago = el.querySelector<HTMLSelectElement>('details select')!;
+    expect(pago.value).toBe('otra'); expect(pago.disabled).toBeFalse();
+    expect(el.textContent).toContain('Importe del gasto (MXN) (opcional)');
+    expect(el.textContent).toContain('¿A qué corresponde el gasto? (opcional)');
+    expect(el.textContent).toContain('RH los completará');
+    pago.value = 'negocios'; pago.dispatchEvent(new Event('change'));
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    expect(component.documentos[0].tarjeta).toBe('negocios');
     component.agregar(seleccion([new File([xmlOriginal], 'factura.xml', { type: 'application/xml' })]));
     expect(component.documentos.length).toBe(1); expect(component.error).toContain('PDF, JPG o PNG');
+  });
+
+  it('permite elegir PDF/imagen como factura inicial y reserva importe y concepto para XML', async () => {
+    const component = fixture.componentInstance;
+    component.nuevoFormatoFactura = 'soporte';
+    const pdf = new File(['factura'], 'factura.pdf', { type: 'application/pdf' });
+    component.agregar(seleccion([pdf]));
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    const doc = component.documentos[0]; const el: HTMLElement = fixture.nativeElement;
+    expect(doc.tipoDocumento).toBe('Factura'); expect(doc.file).toBe(pdf); expect(doc.cfdi_xml).toBeUndefined();
+    expect(doc.tarjeta).toBe('');
+    expect(el.querySelector('details input[type="number"]')).toBeNull();
+    expect(el.textContent).not.toContain('¿A qué corresponde el gasto?');
+    expect(el.textContent).toContain('XML complementario (opcional)');
+    expect(el.querySelector('#factura-formato')).not.toBeNull();
+    expect(el.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('.pdf,.jpg,.jpeg,.png');
+  });
+
+  it('incorpora el XML a la misma factura PDF y habilita sus datos sin duplicar el soporte', async () => {
+    const component = fixture.componentInstance;
+    const pdf = new File(['factura'], 'factura.pdf', { type: 'application/pdf' });
+    component.agregar(seleccion([pdf])); const doc = component.documentos[0];
+    doc.tarjeta = 'otra'; doc.total = 100;
+    await component.adjuntarXml(seleccion([new File([xmlOriginal], 'factura.xml')]), doc);
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    expect(component.documentos.length).toBe(1); expect(doc.file).toBe(pdf);
+    expect(doc.total).toBe(116); expect(doc.concepto_documento).toBe('Hospedaje');
+    expect(doc.tarjeta).toBe('otra'); expect(doc.cfdi_xml).toBe(xmlOriginal);
+    expect(fixture.nativeElement.querySelector('details input[type="number"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('¿A qué corresponde el gasto?');
+  });
+
+  it('evita repartir importes entre varias facturas sin XML y permite otra después de adjuntar XML', async () => {
+    const component = fixture.componentInstance;
+    component.agregar(seleccion([new File(['uno'], 'uno.pdf', { type: 'application/pdf' })]));
+    component.agregar(seleccion([new File(['dos'], 'dos.png', { type: 'image/png' })]));
+    expect(component.documentos.length).toBe(1); expect(component.error).toContain('una partida por factura');
+    await component.adjuntarXml(seleccion([new File([xmlOriginal], 'uno.xml')]), component.documentos[0]);
+    component.agregar(seleccion([new File(['dos'], 'dos.png', { type: 'image/png' })]));
+    expect(component.documentos.length).toBe(2); expect(component.error).toBe('');
+  });
+
+  it('conserva la factura y sus datos al rechazar un complemento inválido', async () => {
+    const component = fixture.componentInstance;
+    const pdf = new File(['factura'], 'factura.pdf', { type: 'application/pdf' });
+    component.agregar(seleccion([pdf])); const doc = component.documentos[0]; doc.total = 300;
+    await component.adjuntarXml(seleccion([new File(['incorrecto'], 'invalido.xml')]), doc);
+    expect(doc.file).toBe(pdf); expect(doc.total).toBe(300); expect(doc.cfdi_xml).toBeUndefined();
+    expect(component.error).not.toBe('');
+    await component.adjuntarXml(seleccion([new File([xmlOriginal], 'factura.xml')]), doc);
+    component.adjuntarSoporte(seleccion([new File(['exe'], 'archivo.exe')]), doc);
+    expect(doc.file).toBe(pdf); expect(doc.cfdi_xml).toBe(xmlOriginal);
+  });
+
+  it('abre el PDF pendiente y reutiliza su URL temporal hasta quitarlo', () => {
+    const component = fixture.componentInstance;
+    const pdf = new File(['pdf'], 'pendiente.pdf', { type: 'application/pdf' });
+    const doc = { file: pdf, tipoDocumento: 'Otro' as const };
+    component.documentos = [doc]; fixture.detectChanges();
+    const create = spyOn(URL, 'createObjectURL').and.returnValue('blob:pdf-pendiente');
+    const revoke = spyOn(URL, 'revokeObjectURL');
+    const open = spyOn(window, 'open');
+    fixture.nativeElement.querySelector('details button').click(); component.verArchivo(doc);
+    expect(create).toHaveBeenCalledOnceWith(pdf);
+    expect(open).toHaveBeenCalledWith('blob:pdf-pendiente', '_blank', 'noopener,noreferrer');
+    component.quitar(doc); expect(revoke).toHaveBeenCalledOnceWith('blob:pdf-pendiente');
+  });
+
+  it('muestra el archivo nuevo al reemplazar el soporte y vuelve al guardado al cancelar la selección', async () => {
+    const component = fixture.componentInstance;
+    const image = new File(['imagen'], 'nueva.png', { type: 'image/png' });
+    const doc = { id: 4, tipoDocumento: 'Factura' as const, file_path: '../attachments/guardado.pdf' };
+    component.documentos = [doc]; fixture.detectChanges();
+    const savedLink = fixture.nativeElement.querySelector('details a') as HTMLAnchorElement;
+    expect(savedLink.textContent).toContain('Ver archivo');
+    expect(savedLink.getAttribute('href')).toBe(component.url(doc.file_path));
+    component.adjuntarSoporte(seleccion([image]), doc); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('details a')).toBeNull();
+    const create = spyOn(URL, 'createObjectURL').and.returnValue('blob:imagen-nueva');
+    const revoke = spyOn(URL, 'revokeObjectURL');
+    const open = spyOn(window, 'open'); component.verArchivo(doc);
+    expect(create).toHaveBeenCalledOnceWith(image);
+    expect(open).toHaveBeenCalledWith('blob:imagen-nueva', '_blank', 'noopener,noreferrer');
+    component.quitarSoportePendiente(doc); fixture.detectChanges();
+    expect(revoke).toHaveBeenCalledOnceWith('blob:imagen-nueva');
+    expect(fixture.nativeElement.querySelector('details a').getAttribute('href')).toBe(component.url(doc.file_path));
+  });
+
+  it('libera las vistas previas al reemplazar un archivo y destruir el editor', () => {
+    const component = fixture.componentInstance;
+    const first = new File(['uno'], 'uno.png', { type: 'image/png' });
+    const second = new File(['dos'], 'dos.pdf', { type: 'application/pdf' });
+    const doc = { file: first, tipoDocumento: 'Factura' as const };
+    spyOn(URL, 'createObjectURL').and.returnValues('blob:uno', 'blob:dos');
+    const revoke = spyOn(URL, 'revokeObjectURL'); spyOn(window, 'open');
+    component.verArchivo(doc); component.adjuntarSoporte(seleccion([second]), doc);
+    expect(revoke).toHaveBeenCalledWith('blob:uno');
+    component.verArchivo(doc); fixture.destroy(); expect(revoke).toHaveBeenCalledWith('blob:dos');
+    expect(revoke.calls.count()).toBe(2);
   });
 
 });

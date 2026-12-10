@@ -42,6 +42,7 @@ export interface ComprobanteGasto {
   name?: string;
   file?: File;
   tipoDocumento?: 'Factura' | 'Otro';
+  tipo_documento?: 'Factura' | 'Otro';
   tarjeta?: TarjetaGasto | '' | null;
   total?: number | string | null;
   concepto_documento?: string;
@@ -165,7 +166,36 @@ export function numeroPartida(doc: ComprobanteGasto): number {
 }
 
 export function tipoComprobante(doc: ComprobanteGasto): 'Factura' | 'Otro' {
-  return doc.tipoDocumento || ((doc.file_id || doc.file_name || '').startsWith('Factura') ? 'Factura' : 'Otro');
+  return doc.tipoDocumento || doc.tipo_documento ||
+    (tieneXml(doc) || (doc.file_id || doc.file_name || '').startsWith('Factura') ? 'Factura' : 'Otro');
+}
+
+export function tieneXml(doc: ComprobanteGasto): boolean {
+  return !!(doc.cfdi_xml || doc.cfdi_nombre || doc.cfdi_uuid || datosCfdi(doc));
+}
+
+export function facturaSinXml(doc: ComprobanteGasto): boolean {
+  return tipoComprobante(doc) === 'Factura' && !tieneXml(doc);
+}
+
+export function importePendienteRh(doc: ComprobanteGasto): boolean {
+  return tipoComprobante(doc) === 'Otro' &&
+    (doc.total == null || doc.total === '' || Number(doc.total) === 0);
+}
+
+export function pendienteRevisionRh(doc: ComprobanteGasto): boolean {
+  return tipoComprobante(doc) === 'Otro' &&
+    (importePendienteRh(doc) || !doc.concepto_documento?.trim());
+}
+
+export function requiereAclaraciones(descripcion: string, doc: ComprobanteGasto): boolean {
+  return tipoComprobante(doc) === 'Factura' && /alimentos|^otro(?:\/|$)/i.test(descripcion);
+}
+
+export function soporteValido(file: File | undefined): boolean {
+  return !!file && /\.(pdf|jpe?g|png)$/i.test(file.name) &&
+    ['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) &&
+    file.size > 0 && file.size <= 15 * 1024 * 1024;
 }
 
 export function normalizarComprobante(doc: ComprobanteGasto): ComprobanteGasto {
@@ -189,11 +219,17 @@ export function resumenGastos(items: { item: number; total?: number; estimatedPr
   return { negocios: dinero(negocios), otra: dinero(otra), pendiente: dinero(pendiente), total: dinero(negocios + otra + pendiente) };
 }
 
+/** Datos mínimos de captura; RH puede completar importe y concepto de Otro. */
 export function comprobanteCompleto(doc: ComprobanteGasto): boolean {
-  const archivo = tipoComprobante(doc) === 'Factura'
-    ? (!!doc.id && !doc.xml_modificado) || !!(doc.cfdi_xml && datosCfdi(doc))
-    : !!(doc.id || doc.file);
-  return !!(doc.tarjeta && Number(doc.total) > 0 && doc.concepto_documento?.trim() && archivo);
+  if (tipoComprobante(doc) === 'Otro') {
+    const importeValido = importePendienteRh(doc) ||
+      (Number.isFinite(Number(doc.total)) && Number(doc.total) > 0);
+    return !!(doc.tarjeta && importeValido && (doc.id || soporteValido(doc.file)));
+  }
+  const xmlValido = !!(doc.cfdi_xml && datosCfdi(doc));
+  const archivo = doc.xml_modificado ? xmlValido : !!doc.id || xmlValido || soporteValido(doc.file);
+  const concepto = facturaSinXml(doc) || !!doc.concepto_documento?.trim();
+  return !!(doc.tarjeta && Number.isFinite(Number(doc.total)) && Number(doc.total) > 0 && concepto && archivo);
 }
 
 /** Descarga el contenido original almacenado, sin reconstruir el CFDI. */

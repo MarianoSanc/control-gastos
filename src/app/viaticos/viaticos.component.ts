@@ -12,9 +12,14 @@ import {
   comprobanteCompleto,
   dinero,
   efectoMovimientoSaldo,
+  facturaSinXml,
+  importePendienteRh,
   normalizarComprobante,
   numeroPartida,
+  pendienteRevisionRh,
+  requiereAclaraciones,
   resumenGastos,
+  tipoComprobante,
 } from '../shared/viaticos/viaticos-comprobantes';
 
 interface PartidaViatico {
@@ -148,17 +153,36 @@ export class ViaticosComponent implements OnInit, OnDestroy {
     );
   }
   get partidasSinComprobar(): number {
-    return this.items.filter((item) => !this.partidaComprobada(item)).length;
+    return this.items.filter((item) => !this.partidaListaParaValidacion(item)).length;
+  }
+  get comprobantesPendientesRh(): number {
+    return this.items.reduce((sum, item) => sum +
+      this.documentosActivos(item).filter(pendienteRevisionRh).length, 0);
+  }
+  get importesPendientesRh(): number {
+    return this.items.reduce((sum, item) => sum +
+      this.documentosActivos(item).filter(importePendienteRh).length, 0);
   }
   get partidasSinAclaraciones(): number {
-    return this.items.filter(
-      (item) =>
-        this.itemRequiereAclaraciones(item) &&
-        this.documentosActivos(item).some((doc) => !doc.aclaraciones?.trim()),
-    ).length;
+    return this.items.filter(item => this.itemRequiereAclaraciones(item)).length;
+  }
+  get importePartidaOpcional(): boolean {
+    const docs = this.documentosEdicion.filter(doc => !doc.deleted);
+    return docs.length > 0 && docs.every(doc => tipoComprobante(doc) === 'Otro');
+  }
+  get editorRequiereAclaraciones(): boolean {
+    return this.documentosEdicion.some(doc => !doc.deleted &&
+      requiereAclaraciones(this.editedItem.description, doc));
   }
   get comprobantesEdicionConImporte(): boolean {
-    return this.documentosEdicion.some((doc) => !doc.deleted);
+    const docs = this.documentosEdicion.filter(doc => !doc.deleted);
+    return !this.facturaSinXmlEdicion && docs.length > 0 &&
+      docs.every(doc => Number(doc.total) > 0);
+  }
+  get facturaSinXmlEdicion(): ComprobanteGasto | null {
+    const facturas = this.documentosEdicion.filter(doc => !doc.deleted && facturaSinXml(doc));
+    // Los documentos históricos con importes propios conservan su distribución.
+    return facturas.length === 1 ? facturas[0] : null;
   }
   get puedeGuardar(): boolean {
     return (
@@ -555,18 +579,28 @@ export class ViaticosComponent implements OnInit, OnDestroy {
     );
   }
   itemRequiereAclaraciones(item: PartidaViatico): boolean {
-    return /alimentos|^otro(?:\/|$)/i.test(item.description);
+    return this.documentosActivos(item).some(doc =>
+      requiereAclaraciones(item.description, doc) && !doc.aclaraciones?.trim());
   }
   partidaComprobada(item: PartidaViatico): boolean {
     const docs = this.documentosActivos(item);
     return (
       docs.length > 0 &&
       docs.every(comprobanteCompleto) &&
+      !docs.some(pendienteRevisionRh) &&
       Math.abs(
         dinero(docs.reduce((sum, doc) => sum + Number(doc.total), 0)) -
           item.total,
       ) <= 0.01
     );
+  }
+  partidaListaParaValidacion(item: PartidaViatico): boolean {
+    const docs = this.documentosActivos(item);
+    if (!docs.length || !docs.every(comprobanteCompleto)) return false;
+    const total = dinero(docs.reduce((sum, doc) => sum + Number(doc.total || 0), 0));
+    return docs.some(importePendienteRh)
+      ? total <= item.total + 0.01
+      : Math.abs(total - item.total) <= 0.01;
   }
   private comprobantesValidos(): boolean {
     return Object.values(this.documentosCargados).every((docs) =>
@@ -596,6 +630,10 @@ export class ViaticosComponent implements OnInit, OnDestroy {
   }
 
   alCambiarComprobantes(): void {
+    if (this.facturaSinXmlEdicion) {
+      this.actualizarImporteFacturaSinXml();
+      return;
+    }
     const docs = this.documentosEdicion.filter((doc) => !doc.deleted);
     if (docs.length && docs.every((doc) => Number(doc.total) > 0))
       this.editedItem.estimatedPrice = dinero(
@@ -603,18 +641,46 @@ export class ViaticosComponent implements OnInit, OnDestroy {
       );
   }
 
+  actualizarImporteFacturaSinXml(): void {
+    const factura = this.facturaSinXmlEdicion;
+    if (!factura) return;
+    const otrosImportes = this.documentosEdicion
+      .filter(doc => !doc.deleted && doc !== factura)
+      .reduce((sum, doc) => sum + Math.max(0, dinero(doc.total)), 0);
+    const importe = dinero(Number(this.editedItem.estimatedPrice) - otrosImportes);
+    const total = importe > 0 ? importe : null;
+    const concepto = this.editedItem.description === 'Otro'
+      ? `Otro/${this.otroGastoDescripcionEdit.trim()}` : this.editedItem.description;
+    if (factura.total !== total || factura.concepto_documento !== concepto) {
+      factura.total = total;
+      factura.concepto_documento = concepto;
+      factura.modificado = true;
+    }
+  }
+
   aplicarPartida(): void {
     if (this.bloqueado || !this.editorAbierto) return;
+    this.actualizarImporteFacturaSinXml();
     const amount = Number(this.editedItem.estimatedPrice);
     if (
       !this.editedItem.description ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
       (this.editedItem.description === 'Otro' &&
         !this.otroGastoDescripcionEdit.trim())
     ) {
       this.errorPartida =
-        'Selecciona la descripción e indica un importe mayor a cero. Para Otro, especifica el gasto.';
+        'Selecciona la descripción del gasto; si eliges Otro, especifica a qué corresponde.';
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0 || (!this.importePartidaOpcional && amount === 0)) {
+      this.errorPartida = this.importePartidaOpcional
+        ? 'Si capturas un importe de la partida, debe ser cero o mayor.'
+        : 'Indica un importe mayor a cero para la partida.';
+      return;
+    }
+    if (
+      this.facturaSinXmlEdicion && Number(this.facturaSinXmlEdicion.total) <= 0
+    ) {
+      this.errorPartida = 'El importe de la partida debe incluir un importe mayor a cero para la factura sin XML, además de los demás comprobantes.';
       return;
     }
     if (
@@ -623,7 +689,7 @@ export class ViaticosComponent implements OnInit, OnDestroy {
       )
     ) {
       this.errorPartida =
-        'Completa el medio de pago, importe y concepto de cada comprobante. Las facturas nuevas requieren XML y los otros comprobantes requieren PDF o imagen.';
+        'Completa el medio de pago y los datos de cada comprobante. Las facturas requieren XML o PDF/imagen; los otros comprobantes requieren PDF o imagen.';
       return;
     }
     if (!this.selectedItem && this.items.length >= 20) {

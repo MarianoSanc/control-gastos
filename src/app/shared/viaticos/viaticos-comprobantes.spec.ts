@@ -1,4 +1,4 @@
-import { comprobanteCompleto, descargarXml, datosCfdi, dinero, efectoMovimientoSaldo, leerCfdi, normalizarComprobante, numeroPartida, resumenGastos } from './viaticos-comprobantes';
+import { comprobanteCompleto, descargarXml, datosCfdi, dinero, efectoMovimientoSaldo, importePendienteRh, leerCfdi, normalizarComprobante, numeroPartida, pendienteRevisionRh, resumenGastos } from './viaticos-comprobantes';
 
 // Facturas sintéticas para pruebas; no son comprobantes fiscales reales.
 const xml = (options: { version?: string; prefix?: string; moneda?: string; tipo?: string; extra?: string; total?: string; taxes?: string; concepts?: string } = {}) => {
@@ -68,6 +68,42 @@ describe('Lectura y cálculo de comprobantes de viáticos', () => {
     const base = { id: 1, file_id: 'Factura_1_1_VTC001-2026', tarjeta: 'otra' as const, total: 100, concepto_documento: 'Histórico' };
     expect(comprobanteCompleto(base)).toBeTrue();
     expect(comprobanteCompleto({ ...base, xml_modificado: true, cfdi_xml: null })).toBeFalse();
+  });
+
+  it('acepta facturas con PDF/imagen sin XML y exige importe, pago y un soporte válido', () => {
+    const factura = { tipoDocumento: 'Factura' as const, tarjeta: 'otra' as const, total: 100,
+      file: new File(['factura'], 'factura.pdf', { type: 'application/pdf' }) };
+    expect(comprobanteCompleto(factura)).toBeTrue();
+    expect(comprobanteCompleto({ ...factura, file: undefined })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, tarjeta: '' })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, total: 0 })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, total: Infinity })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, file: new File(['xml'], 'factura.xml', { type: 'application/xml' }) })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, xml_modificado: true })).toBeFalse();
+  });
+
+  it('reconoce al reabrir el tipo devuelto por el servidor y suma una vez los dos formatos', () => {
+    const doc = normalizarComprobante({ id: 4, tipo_documento: 'Factura', file_name: 'soporte.pdf',
+      tarjeta: 'otra', total: 116, concepto_documento: 'Hospedaje', cfdi_xml: xml(), cfdi_datos: leerCfdi(xml()) });
+    expect(doc.tipoDocumento).toBe('Factura'); expect(comprobanteCompleto(doc)).toBeTrue();
+    expect(resumenGastos([{ item: 1, total: 116 }], { 1: [doc] }))
+      .toEqual({ negocios: 0, otra: 116, pendiente: 0, total: 116 });
+  });
+
+  it('permite capturar Otro sin importe ni concepto y mantiene pendientes los datos de RH', () => {
+    const doc = { tipoDocumento: 'Otro' as const, tarjeta: 'otra' as const, total: null,
+      file: new File(['ticket'], 'ticket.png', { type: 'image/png' }), concepto_documento: '' };
+    expect(comprobanteCompleto(doc)).toBeTrue(); expect(importePendienteRh(doc)).toBeTrue();
+    expect(pendienteRevisionRh(doc)).toBeTrue();
+    expect(comprobanteCompleto({ ...doc, total: 100 })).toBeTrue();
+    expect(comprobanteCompleto({ ...doc, total: -1 })).toBeFalse();
+    expect(comprobanteCompleto({ ...doc, total: Infinity })).toBeFalse();
+    expect(comprobanteCompleto({ ...doc, tarjeta: '' })).toBeFalse();
+    expect(comprobanteCompleto({ ...doc, file: undefined })).toBeFalse();
+    const reopened = normalizarComprobante({ id: 40, tipo_documento: 'Otro', tarjeta: 'negocios', total: null, concepto_documento: '' });
+    expect(reopened.total).toBeNull(); expect(pendienteRevisionRh(reopened)).toBeTrue();
+    expect(resumenGastos([{ item: 1, total: 300 }], { 1: [doc, reopened] }))
+      .toEqual({ negocios: 0, otra: 0, pendiente: 300, total: 300 });
   });
 
   it('descarga exactamente el XML almacenado con un nombre de archivo XML', async () => {

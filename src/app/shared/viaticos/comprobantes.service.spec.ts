@@ -30,6 +30,19 @@ describe('Guardado de comprobantes', () => {
     http.expectNone(req => req.url.endsWith('guardarComprobante.php'));
   }));
 
+  it('envía Otro con importe y concepto pendientes sin asignar datos que completará RH', fakeAsync(() => {
+    const doc = draft('ticket.pdf'); doc.total = null; doc.concepto_documento = '';
+    let complete = false; service.guardar('VTC001-2026', { 1: [doc] }).then(() => complete = true);
+    const req = http.expectOne(r => r.url.endsWith('guardarComprobante.php'));
+    const metadata = JSON.parse(String((req.request.body as FormData).get('metadata')));
+    expect(metadata.total).toBeNull(); expect(metadata.concepto_documento).toBe('');
+    expect(metadata.tarjeta).toBe('otra'); expect(metadata.tipo_documento).toBe('Otro');
+    req.flush({ result: true, documento: { id: 40, file_id: 'Otro_40_1_VTC001-2026', file_path: '../attachments/ticket.pdf',
+      total: null, concepto_documento: '', tarjeta: 'otra' } });
+    flushMicrotasks(); expect(complete).toBeTrue(); expect(doc.total).toBeNull(); expect(doc.concepto_documento).toBe('');
+    expect(doc.file).toBeUndefined();
+  }));
+
   const factura = (): ComprobanteGasto => ({ name: 'factura.xml', tipoDocumento: 'Factura', tarjeta: 'negocios', total: 116,
     concepto_documento: 'Hospedaje', cfdi_xml: "<?xml version=\"1.0\"?><cfdi:Comprobante xmlns:cfdi=\"http://www.sat.gob.mx/cfd/4\" xmlns:t=\"http://www.sat.gob.mx/TimbreFiscalDigital\" Version=\"4.0\" TipoDeComprobante=\"I\" Moneda=\"MXN\" Fecha=\"2026-11-27T10:00:00\" SubTotal=\"100\" Total=\"116\"><cfdi:Emisor Rfc=\"AAA010101AAA\" Nombre=\"Proveedor de prueba\"/><cfdi:Receptor Rfc=\"BBB010101BBB\"/><cfdi:Conceptos><cfdi:Concepto Descripcion=\"Hospedaje\"/></cfdi:Conceptos><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Impuesto=\"002\" TipoFactor=\"Tasa\" TasaOCuota=\"0.16\" Base=\"100\" Importe=\"16\"/></cfdi:Traslados></cfdi:Impuestos><cfdi:Complemento><t:TimbreFiscalDigital UUID=\"11111111-2222-4333-8444-555555555555\"/></cfdi:Complemento></cfdi:Comprobante>", cfdi_nombre: 'factura.xml',
     cfdi_datos: { version: '4.0' } as any, xml_modificado: true, modificado: true });
@@ -53,13 +66,39 @@ describe('Guardado de comprobantes', () => {
     flushMicrotasks(); expect(doc.cfdi_xml).toBeDefined(); expect(doc.file).toBeUndefined();
   }));
 
-  it('rechaza una factura nueva sin XML y Otro sin PDF o imagen antes de enviar', fakeAsync(() => {
+  it('rechaza facturas sin archivo y Otro sin PDF o imagen antes de enviar', fakeAsync(() => {
     const sinXml = draft('factura.pdf'); sinXml.tipoDocumento = 'Factura';
+    sinXml.file = undefined;
     const sinSoporte = draft('ticket.pdf'); sinSoporte.file = undefined;
     let failures = 0;
     service.guardar('VTC001-2026', { 1: [sinXml] }).catch(() => failures++);
     service.guardar('VTC001-2026', { 1: [sinSoporte] }).catch(() => failures++);
     flushMicrotasks(); expect(failures).toBe(2); http.expectNone(r => r.url.endsWith('guardarComprobante.php'));
+  }));
+
+  it('guarda una factura PDF sin XML y conserva su identidad al añadir el XML complementario', fakeAsync(() => {
+    const doc = draft('factura.pdf'); doc.tipoDocumento = 'Factura'; doc.concepto_documento = '';
+    let completed = false;
+    service.guardar('VTC001-2026', { 1: [doc] }).then(() => completed = true);
+    const initial = http.expectOne(r => r.url.endsWith('guardarComprobante.php'));
+    const form = initial.request.body as FormData;
+    expect((form.get('file') as File).name).toBe('factura.pdf'); expect(form.get('cfdi_xml')).toBeNull();
+    expect(JSON.parse(String(form.get('metadata'))).tipo_documento).toBe('Factura');
+    initial.flush({ result: true, documento: { id: 30, tipo_documento: 'Factura', file_name: 'factura.pdf',
+      file_path: '../attachments/factura.pdf', tarjeta: 'otra', total: 100 } });
+    flushMicrotasks(); expect(completed).toBeTrue(); expect(doc.tipoDocumento).toBe('Factura');
+    expect(doc.id).toBe(30); expect(doc.file).toBeUndefined();
+    const xml = factura();
+    Object.assign(doc, { cfdi_xml: xml.cfdi_xml, cfdi_datos: xml.cfdi_datos, cfdi_nombre: 'factura.xml',
+      total: 116, concepto_documento: 'Hospedaje', xml_modificado: true, modificado: true });
+    service.guardar('VTC001-2026', { 1: [doc] });
+    const complement = http.expectOne(r => r.url.endsWith('guardarComprobante.php'));
+    const complementForm = complement.request.body as FormData;
+    expect(complementForm.get('id')).toBe('30'); expect(complementForm.get('file')).toBeNull();
+    expect(complementForm.get('cfdi_xml')).toBe(xml.cfdi_xml || '');
+    complement.flush({ result: true, documento: { ...doc, id: 30 } });
+    flushMicrotasks(); expect(doc.id).toBe(30); expect(doc.file_path).toBe('../attachments/factura.pdf');
+    expect(doc.xml_modificado).toBeFalse();
   }));
 
 });
