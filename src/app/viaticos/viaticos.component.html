@@ -441,7 +441,7 @@
             <div class="field">
               <label for="viatico-importe"
                 >{{
-                  facturaSinXmlEdicion
+                  tieneFacturasSinXmlEdicion
                     ? "Importe de la partida (MXN)"
                     : comprobantesEdicionConImporte
                     ? "Total de comprobantes"
@@ -455,14 +455,13 @@
                 [min]="importePartidaOpcional ? 0 : 0.01"
                 step="0.01"
                 [(ngModel)]="editedItem.estimatedPrice"
-                (ngModelChange)="actualizarImporteFacturaSinXml()"
                 [readonly]="comprobantesEdicionConImporte"
                 [required]="!importePartidaOpcional"
               /><small *ngIf="comprobantesEdicionConImporte" class="muted"
                 >Se calcula con los comprobantes.</small
               >
-              <small *ngIf="facturaSinXmlEdicion" class="muted">
-                La factura sin XML toma este importe, descontando los demás comprobantes.
+              <small *ngIf="tieneFacturasSinXmlEdicion" class="muted">
+                Indica el total de la partida. RH completará el importe de cada factura sin XML.
               </small>
               <small *ngIf="importePartidaOpcional && !comprobantesEdicionConImporte" class="muted">
                 Puedes dejarlo vacío. RH completará los importes durante la validación.
@@ -612,8 +611,8 @@
         </ul>
       </div>
       <p *ngIf="comprobantesPendientesRh > 0" class="pending-note">
-        {{ comprobantesPendientesRh }} comprobante(s) Otro con importe o concepto
-        pendiente. RH completará esos datos durante la validación.
+        {{ comprobantesPendientesRh }} comprobante(s) con datos pendientes.
+        RH completará esos datos durante la validación.
       </p>
       <p *ngIf="resumen.pendiente > 0" class="pending-note">
         {{ resumen.pendiente | currency: "MXN" : "symbol-narrow" }} sin

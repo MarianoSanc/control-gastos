@@ -179,13 +179,13 @@ export function facturaSinXml(doc: ComprobanteGasto): boolean {
 }
 
 export function importePendienteRh(doc: ComprobanteGasto): boolean {
-  return tipoComprobante(doc) === 'Otro' &&
+  return (tipoComprobante(doc) === 'Otro' || facturaSinXml(doc)) &&
     (doc.total == null || doc.total === '' || Number(doc.total) === 0);
 }
 
 export function pendienteRevisionRh(doc: ComprobanteGasto): boolean {
-  return tipoComprobante(doc) === 'Otro' &&
-    (importePendienteRh(doc) || !doc.concepto_documento?.trim());
+  return importePendienteRh(doc) ||
+    (tipoComprobante(doc) === 'Otro' && !doc.concepto_documento?.trim());
 }
 
 export function requiereAclaraciones(descripcion: string, doc: ComprobanteGasto): boolean {
@@ -219,7 +219,7 @@ export function resumenGastos(items: { item: number; total?: number; estimatedPr
   return { negocios: dinero(negocios), otra: dinero(otra), pendiente: dinero(pendiente), total: dinero(negocios + otra + pendiente) };
 }
 
-/** Datos mínimos de captura; RH puede completar importe y concepto de Otro. */
+/** RH puede completar importes sin XML; en Otro también puede completar el concepto. */
 export function comprobanteCompleto(doc: ComprobanteGasto): boolean {
   if (tipoComprobante(doc) === 'Otro') {
     const importeValido = importePendienteRh(doc) ||
@@ -229,7 +229,9 @@ export function comprobanteCompleto(doc: ComprobanteGasto): boolean {
   const xmlValido = !!(doc.cfdi_xml && datosCfdi(doc));
   const archivo = doc.xml_modificado ? xmlValido : !!doc.id || xmlValido || soporteValido(doc.file);
   const concepto = facturaSinXml(doc) || !!doc.concepto_documento?.trim();
-  return !!(doc.tarjeta && Number.isFinite(Number(doc.total)) && Number(doc.total) > 0 && concepto && archivo);
+  const importeValido = importePendienteRh(doc) ||
+    (Number.isFinite(Number(doc.total)) && Number(doc.total) > 0);
+  return !!(doc.tarjeta && importeValido && concepto && archivo);
 }
 
 /** Descarga el contenido original almacenado, sin reconstruir el CFDI. */

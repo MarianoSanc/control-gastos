@@ -103,14 +103,22 @@ describe('Captura por comprobante', () => {
     expect(fixture.nativeElement.textContent).toContain('¿A qué corresponde el gasto?');
   });
 
-  it('evita repartir importes entre varias facturas sin XML y permite otra después de adjuntar XML', async () => {
+  it('permite varias facturas PDF/imagen pagadas con Otra y deja sus importes para RH', async () => {
     const component = fixture.componentInstance;
-    component.agregar(seleccion([new File(['uno'], 'uno.pdf', { type: 'application/pdf' })]));
-    component.agregar(seleccion([new File(['dos'], 'dos.png', { type: 'image/png' })]));
-    expect(component.documentos.length).toBe(1); expect(component.error).toContain('una partida por factura');
+    component.nuevoFormatoFactura = 'soporte';
+    const primero = new File(['uno'], 'uno.pdf', { type: 'application/pdf' });
+    component.agregar(seleccion([primero]));
+    component.documentos[0].tarjeta = 'otra'; component.cambio(component.documentos[0]);
+    component.agregar(seleccion([new File(['dos'], 'dos.png', { type: 'image/png' }), new File(['tres'], 'tres.pdf', { type: 'application/pdf' })]));
+    expect(component.documentos.length).toBe(3); expect(component.error).toBe('');
+    expect(component.documentos.every(doc => doc.total === null)).toBeTrue();
+    component.agregar(seleccion([primero]));
+    expect(component.documentos.length).toBe(3); expect(component.error).toContain('ya está seleccionado');
     await component.adjuntarXml(seleccion([new File([xmlOriginal], 'uno.xml')]), component.documentos[0]);
-    component.agregar(seleccion([new File(['dos'], 'dos.png', { type: 'image/png' })]));
-    expect(component.documentos.length).toBe(2); expect(component.error).toBe('');
+    expect(component.documentos[0].total).toBe(116); expect(component.documentos[0].tarjeta).toBe('otra');
+    expect(component.documentos[1].total).toBeNull();
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('input[accept=".pdf,.jpg,.jpeg,.png"]') as HTMLInputElement).multiple).toBeTrue();
   });
 
   it('conserva la factura y sus datos al rechazar un complemento inválido', async () => {

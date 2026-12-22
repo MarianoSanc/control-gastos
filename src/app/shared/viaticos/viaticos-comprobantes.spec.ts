@@ -70,13 +70,19 @@ describe('Lectura y cálculo de comprobantes de viáticos', () => {
     expect(comprobanteCompleto({ ...base, xml_modificado: true, cfdi_xml: null })).toBeFalse();
   });
 
-  it('acepta facturas con PDF/imagen sin XML y exige importe, pago y un soporte válido', () => {
+  it('acepta facturas PDF/imagen con importe pendiente para RH y exige pago y soporte válido', () => {
     const factura = { tipoDocumento: 'Factura' as const, tarjeta: 'otra' as const, total: 100,
       file: new File(['factura'], 'factura.pdf', { type: 'application/pdf' }) };
     expect(comprobanteCompleto(factura)).toBeTrue();
     expect(comprobanteCompleto({ ...factura, file: undefined })).toBeFalse();
     expect(comprobanteCompleto({ ...factura, tarjeta: '' })).toBeFalse();
-    expect(comprobanteCompleto({ ...factura, total: 0 })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, total: 0 })).toBeTrue();
+    expect(comprobanteCompleto({ ...factura, total: null })).toBeTrue();
+    expect(comprobanteCompleto({ ...factura, total: -1 })).toBeFalse();
+    expect(importePendienteRh({ ...factura, total: null })).toBeTrue();
+    expect(pendienteRevisionRh({ ...factura, total: null })).toBeTrue();
+    expect(resumenGastos([{ item: 1, total: 500 }], { 1: [{ ...factura, total: null }, { ...factura, total: null }] }))
+      .toEqual({ negocios: 0, otra: 0, pendiente: 500, total: 500 });
     expect(comprobanteCompleto({ ...factura, total: Infinity })).toBeFalse();
     expect(comprobanteCompleto({ ...factura, file: new File(['xml'], 'factura.xml', { type: 'application/xml' }) })).toBeFalse();
     expect(comprobanteCompleto({ ...factura, xml_modificado: true })).toBeFalse();
@@ -113,6 +119,15 @@ describe('Lectura y cálculo de comprobantes de viáticos', () => {
     spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function(this: HTMLAnchorElement) { nombre = this.download; });
     const original = xml(); descargarXml({ cfdi_xml: original, cfdi_nombre: 'factura.xml' });
     expect(nombre).toBe('factura.xml'); expect(await downloaded!.text()).toBe(original);
+  });
+
+  it('continúa exigiendo importe y concepto cuando la factura tiene XML', () => {
+    const factura = { tipoDocumento: 'Factura' as const, tarjeta: 'otra' as const, total: 116,
+      concepto_documento: 'Hospedaje', cfdi_xml: xml(), cfdi_datos: leerCfdi(xml()) };
+    expect(comprobanteCompleto(factura)).toBeTrue();
+    expect(comprobanteCompleto({ ...factura, total: null })).toBeFalse();
+    expect(comprobanteCompleto({ ...factura, total: 0 })).toBeFalse();
+    expect(importePendienteRh({ ...factura, total: null })).toBeFalse();
   });
 
 });

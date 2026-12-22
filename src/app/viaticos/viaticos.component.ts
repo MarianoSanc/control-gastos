@@ -176,13 +176,11 @@ export class ViaticosComponent implements OnInit, OnDestroy {
   }
   get comprobantesEdicionConImporte(): boolean {
     const docs = this.documentosEdicion.filter(doc => !doc.deleted);
-    return !this.facturaSinXmlEdicion && docs.length > 0 &&
+    return !this.tieneFacturasSinXmlEdicion && docs.length > 0 &&
       docs.every(doc => Number(doc.total) > 0);
   }
-  get facturaSinXmlEdicion(): ComprobanteGasto | null {
-    const facturas = this.documentosEdicion.filter(doc => !doc.deleted && facturaSinXml(doc));
-    // Los documentos históricos con importes propios conservan su distribución.
-    return facturas.length === 1 ? facturas[0] : null;
+  get tieneFacturasSinXmlEdicion(): boolean {
+    return this.documentosEdicion.some(doc => !doc.deleted && facturaSinXml(doc));
   }
   get puedeGuardar(): boolean {
     return (
@@ -630,10 +628,8 @@ export class ViaticosComponent implements OnInit, OnDestroy {
   }
 
   alCambiarComprobantes(): void {
-    if (this.facturaSinXmlEdicion) {
-      this.actualizarImporteFacturaSinXml();
-      return;
-    }
+    this.actualizarConceptosFacturasSinXml();
+    if (this.tieneFacturasSinXmlEdicion) return;
     const docs = this.documentosEdicion.filter((doc) => !doc.deleted);
     if (docs.length && docs.every((doc) => Number(doc.total) > 0))
       this.editedItem.estimatedPrice = dinero(
@@ -641,26 +637,20 @@ export class ViaticosComponent implements OnInit, OnDestroy {
       );
   }
 
-  actualizarImporteFacturaSinXml(): void {
-    const factura = this.facturaSinXmlEdicion;
-    if (!factura) return;
-    const otrosImportes = this.documentosEdicion
-      .filter(doc => !doc.deleted && doc !== factura)
-      .reduce((sum, doc) => sum + Math.max(0, dinero(doc.total)), 0);
-    const importe = dinero(Number(this.editedItem.estimatedPrice) - otrosImportes);
-    const total = importe > 0 ? importe : null;
+  actualizarConceptosFacturasSinXml(): void {
     const concepto = this.editedItem.description === 'Otro'
       ? `Otro/${this.otroGastoDescripcionEdit.trim()}` : this.editedItem.description;
-    if (factura.total !== total || factura.concepto_documento !== concepto) {
-      factura.total = total;
-      factura.concepto_documento = concepto;
-      factura.modificado = true;
+    for (const factura of this.documentosEdicion.filter(doc => !doc.deleted && facturaSinXml(doc))) {
+      if ((!factura.id || !factura.concepto_documento?.trim()) && factura.concepto_documento !== concepto) {
+        factura.concepto_documento = concepto;
+        factura.modificado = true;
+      }
     }
   }
 
   aplicarPartida(): void {
     if (this.bloqueado || !this.editorAbierto) return;
-    this.actualizarImporteFacturaSinXml();
+    this.actualizarConceptosFacturasSinXml();
     const amount = Number(this.editedItem.estimatedPrice);
     if (
       !this.editedItem.description ||
@@ -675,12 +665,6 @@ export class ViaticosComponent implements OnInit, OnDestroy {
       this.errorPartida = this.importePartidaOpcional
         ? 'Si capturas un importe de la partida, debe ser cero o mayor.'
         : 'Indica un importe mayor a cero para la partida.';
-      return;
-    }
-    if (
-      this.facturaSinXmlEdicion && Number(this.facturaSinXmlEdicion.total) <= 0
-    ) {
-      this.errorPartida = 'El importe de la partida debe incluir un importe mayor a cero para la factura sin XML, además de los demás comprobantes.';
       return;
     }
     if (

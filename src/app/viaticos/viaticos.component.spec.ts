@@ -62,7 +62,7 @@ describe('Interfaz compartida de viáticos', () => {
     expect(component.requiredDate).toBe('2026-11-26');
   });
 
-  it('captura una factura PDF desde el editor y actualiza su importe con el total de la partida', async () => {
+  it('captura facturas PDF en una partida y deja los importes individuales pendientes para RH', async () => {
     const component = fixture.componentInstance;
     await component.seleccionarItem(null);
     component.editedItem = { description: 'Hospedaje', estimatedPrice: 300 };
@@ -74,15 +74,23 @@ describe('Interfaz compartida de viáticos', () => {
     const transfer = new DataTransfer(); transfer.items.add(pdf); input.files = transfer.files;
     input.dispatchEvent(new Event('change')); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     const importe = fixture.nativeElement.querySelector('#viatico-importe') as HTMLInputElement;
-    expect(importe.readOnly).toBeFalse(); expect(child.documentos[0].total).toBe(300);
+    expect(importe.readOnly).toBeFalse(); expect(child.documentos[0].total).toBeNull();
     expect(fixture.nativeElement.querySelector('details input[type="number"]')).toBeNull();
     importe.value = '350'; importe.dispatchEvent(new Event('input'));
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
-    expect(child.documentos[0].total).toBe(350);
+    expect(child.documentos[0].total).toBeNull();
     child.documentos[0].tarjeta = 'otra'; child.cambio(child.documentos[0]);
+    const segundo = new File(['otra factura'], 'segunda.pdf', { type: 'application/pdf' });
+    child.agregar({ target: { files: [segundo], value: 'seleccion' } } as unknown as Event);
+    child.documentos[1].tarjeta = 'negocios'; child.cambio(child.documentos[1]);
+    expect(component.editedItem.estimatedPrice).toBe(350);
     component.aplicarPartida(); fixture.detectChanges();
-    expect(component.items[0].total).toBe(350); expect(component.documentosCargados[1][0].file).toBe(pdf);
-    expect(component.partidaComprobada(component.items[0])).toBeTrue();
+    expect(component.errorPartida).toBe(''); expect(component.items[0].total).toBe(350);
+    expect(component.documentosCargados[1].length).toBe(2); expect(component.documentosCargados[1][0].file).toBe(pdf);
+    expect(component.documentosCargados[1].every(doc => doc.total === null)).toBeTrue();
+    expect(component.partidaComprobada(component.items[0])).toBeFalse();
+    expect(component.partidaListaParaValidacion(component.items[0])).toBeTrue();
+    expect(component.resumen.pendiente).toBe(350); expect(component.calcularTotal()).toBe(350);
   });
 
   it('permite aplicar Otro con el importe de la partida vacío y sin solicitar aclaraciones', async () => {
@@ -107,4 +115,21 @@ describe('Interfaz compartida de viáticos', () => {
     expect(component.documentosCargados[1][0].aclaraciones).toBe('');
     expect(component.partidasSinAclaraciones).toBe(0);
   });
+  it('conserva importes históricos al reabrir una partida y no los reparte entre nuevas facturas', async () => {
+    const component = fixture.componentInstance;
+    const item = { item: 1, description: 'Hospedaje', total: 500, estimatedPrice: 500 };
+    component.items = [item];
+    component.documentosCargados = { 1: [{ id: 30, tipoDocumento: 'Factura', tarjeta: 'otra', total: 200, concepto_documento: 'Hospedaje revisado por RH' }] };
+    await component.seleccionarItem(item);
+    component.documentosEdicion.push({ tipoDocumento: 'Factura', tarjeta: 'otra', total: null,
+      file: new File(['nuevo'], 'nuevo.pdf', { type: 'application/pdf' }) });
+    component.alCambiarComprobantes(); component.editedItem.estimatedPrice = 600;
+    component.aplicarPartida();
+    expect(component.errorPartida).toBe(''); expect(component.items[0].total).toBe(600);
+    expect(component.documentosCargados[1][0].total).toBe(200);
+    expect(component.documentosCargados[1][0].concepto_documento).toBe('Hospedaje revisado por RH');
+    expect(component.documentosCargados[1][1].total).toBeNull();
+    expect(component.resumen.otra).toBe(200); expect(component.resumen.pendiente).toBe(400);
+  });
+
 });

@@ -101,4 +101,25 @@ describe('Guardado de comprobantes', () => {
     expect(doc.xml_modificado).toBeFalse();
   }));
 
+  it('guarda varias facturas sin XML con importe nulo y un identificador por archivo', fakeAsync(() => {
+    const docs = [draft('primera.pdf'), draft('segunda.pdf')];
+    docs.forEach(doc => { doc.tipoDocumento = 'Factura'; doc.total = null; doc.concepto_documento = 'Hospedaje'; });
+    docs[1].tarjeta = 'negocios';
+    let complete = false;
+    service.guardar('VTC001-2026', { 1: docs }).then(() => complete = true);
+    const first = http.expectOne(r => r.url.endsWith('guardarComprobante.php'));
+    const firstForm = first.request.body as FormData;
+    expect(JSON.parse(String(firstForm.get('metadata'))).total).toBeNull();
+    first.flush({ result: true, documento: { id: 40, tipo_documento: 'Factura', tarjeta: 'otra', total: null, file_path: 'primera.pdf' } });
+    flushMicrotasks();
+    const second = http.expectOne(r => r.url.endsWith('guardarComprobante.php'));
+    const secondForm = second.request.body as FormData;
+    expect(JSON.parse(String(secondForm.get('metadata'))).total).toBeNull();
+    expect(JSON.parse(String(secondForm.get('metadata'))).tarjeta).toBe('negocios');
+    expect(secondForm.get('carga_id')).not.toBe(firstForm.get('carga_id'));
+    second.flush({ result: true, documento: { id: 41, tipo_documento: 'Factura', tarjeta: 'negocios', total: null, file_path: 'segunda.pdf' } });
+    flushMicrotasks(); expect(complete).toBeTrue(); expect(docs[0].id).toBe(40); expect(docs[1].id).toBe(41);
+    expect(docs.every(doc => doc.total === null)).toBeTrue();
+  }));
+
 });

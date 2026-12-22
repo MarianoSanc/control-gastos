@@ -61,39 +61,43 @@ describe('Flujo unificado de viáticos', () => {
     expect(component.hasChanges).toBeTrue(); expect(component.editorAbierto).toBeFalse();
   });
 
-  it('asigna el importe de la partida a una factura sin XML y permite comprobarla', async () => {
+  it('conserva el total de la partida y deja la factura sin XML pendiente para RH', async () => {
     llenar(); await component.guardar(); await component.seleccionarItem(component.items[0]);
     component.documentosEdicion = [{ tipoDocumento: 'Factura', tarjeta: 'otra',
-      file: new File(['factura'], 'factura.pdf', { type: 'application/pdf' }), modificado: true }];
+      file: new File(['factura'], 'factura.pdf', { type: 'application/pdf' }), total: null, modificado: true }];
     component.alCambiarComprobantes();
     expect(component.comprobantesEdicionConImporte).toBeFalse();
-    expect(component.documentosEdicion[0].total).toBe(300);
-    component.editedItem.estimatedPrice = 350; component.actualizarImporteFacturaSinXml(); component.aplicarPartida();
-    expect(component.items[0].total).toBe(350); expect(component.documentosCargados[1][0].total).toBe(350);
+    expect(component.documentosEdicion[0].total).toBeNull();
+    component.editedItem.estimatedPrice = 350; component.aplicarPartida();
+    expect(component.items[0].total).toBe(350); expect(component.documentosCargados[1][0].total).toBeNull();
     expect(component.documentosCargados[1][0].concepto_documento).toBe('Hospedaje');
     expect(component.calcularSaldoActual()).toBe(150); expect(component.puedeCompletar).toBeTrue();
+    expect(component.partidaComprobada(component.items[0])).toBeFalse();
+    expect(component.importesPendientesRh).toBe(1);
   });
 
-  it('descuenta los otros comprobantes del importe asignado a la factura sin XML', async () => {
+  it('mantiene pendientes los PDF sin repartirles el total restante de otros comprobantes', async () => {
     llenar(); await component.seleccionarItem(component.items[0]);
     component.documentosEdicion = [
       { tipoDocumento: 'Factura', tarjeta: 'otra', file: new File(['pdf'], 'factura.pdf', { type: 'application/pdf' }) },
       { id: 2, tipoDocumento: 'Otro', tarjeta: 'negocios', total: 100, concepto_documento: 'Ticket' },
     ];
     component.alCambiarComprobantes(); component.aplicarPartida();
-    expect(component.items[0].total).toBe(300); expect(component.documentosCargados[1][0].total).toBe(200);
+    expect(component.items[0].total).toBe(300); expect(component.documentosCargados[1][0].total).toBeUndefined();
+    expect(component.resumen.pendiente).toBe(200);
     expect(component.calcularTotal()).toBe(300); expect(component.calcularSaldoActual()).toBe(300);
   });
 
-  it('impide aplicar una factura sin XML sin importe disponible y conserva su archivo', async () => {
+  it('exige el total de la partida aunque el importe individual del PDF quede pendiente', async () => {
     llenar(); await component.seleccionarItem(component.items[0]);
     const pdf = new File(['pdf'], 'factura.pdf', { type: 'application/pdf' });
     component.documentosEdicion = [
       { tipoDocumento: 'Factura', tarjeta: 'otra', file: pdf },
       { id: 2, tipoDocumento: 'Otro', tarjeta: 'negocios', total: 300, concepto_documento: 'Ticket' },
     ];
+    component.editedItem.estimatedPrice = 0;
     component.alCambiarComprobantes(); component.aplicarPartida();
-    expect(component.editorAbierto).toBeTrue(); expect(component.errorPartida).toContain('factura sin XML');
+    expect(component.editorAbierto).toBeTrue(); expect(component.errorPartida).toContain('mayor a cero');
     expect(component.documentosEdicion[0].file).toBe(pdf); expect(component.documentosCargados[1]).toBeUndefined();
   });
 

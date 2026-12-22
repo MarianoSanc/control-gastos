@@ -7,7 +7,6 @@ import {
   DatosCfdi,
   datosCfdi,
   descargarXml,
-  facturaSinXml,
   leerCfdi,
   soporteValido,
   tieneXml,
@@ -80,13 +79,13 @@ import {
             type="file"
             class="form-control form-control-sm"
             accept=".pdf,.jpg,.jpeg,.png"
-            [multiple]="nuevoTipo === 'Otro'"
+            multiple
             [disabled]="leyendoXml"
             (change)="agregar($event)"
           />
           <small *ngIf="nuevoTipo === 'Factura'" class="d-block mt-1 text-muted">
-            Una factura sin XML por partida. Su importe se toma del total de la
-            partida, descontando los demás comprobantes. Puedes agregar el XML después.
+            Puedes agregar varias facturas en PDF o imagen. Indica el total de la
+            partida; RH completará el importe de cada factura. El XML es opcional.
           </small>
         </div>
       </div>
@@ -339,8 +338,6 @@ export class ComprobantesPartidaComponent implements OnDestroy {
     for (const file of Array.from(input.files || [])) {
       try {
         this.validarSoporte(file);
-        if (this.nuevoTipo === 'Factura' && this.documentos.some(doc => !doc.deleted && facturaSinXml(doc)))
-          throw new Error('Usa una partida por factura sin XML, o adjunta el XML a la factura existente antes de agregar otra.');
         if (
           this.documentos.some(
             (doc) =>
